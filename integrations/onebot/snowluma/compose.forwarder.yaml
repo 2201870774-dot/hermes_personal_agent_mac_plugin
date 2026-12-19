@@ -1,0 +1,54 @@
+name: peliane-onebot-forwarder
+
+services:
+  onebot-forwarder:
+    image: docker.m.daocloud.io/motricseven7/snowluma:v2.4.2
+    platform: linux/arm64
+    pull_policy: never
+    container_name: peliane-onebot-forwarder
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["/usr/bin/python3", "-u", "/app/forwarder.py"]
+    environment:
+      TZ: Asia/Shanghai
+      PYTHONDONTWRITEBYTECODE: "1"
+      SNOWLUMA_HOST: snowluma
+      RELAY_LISTEN_HOST: "0.0.0.0"
+      RELAY_LISTEN_PORT: "3001"
+      RELAY_STATUS_PATH: /run/relay/status.json
+    ports:
+      - "127.0.0.1:3001:3001"
+    networks:
+      - snowluma_net
+    volumes:
+      - type: bind
+        source: ./onebot_forwarder.py
+        target: /app/forwarder.py
+        read_only: true
+      - type: bind
+        source: ./persist/data/config/onebot.json
+        target: /run/credentials/onebot.json
+        read_only: true
+      - type: bind
+        source: ./runtime/relay.env
+        target: /run/credentials/relay.env
+        read_only: true
+      - type: bind
+        source: ./runtime/binding/account.sha256
+        target: /run/credentials/account.sha256
+        read_only: true
+      - type: bind
+        source: ${HOME}/.hermes/plugin-data/onebot-platform/relay
+        target: /run/relay
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  snowluma_net:
+    external: true
+    name: peliane-snowluma_default

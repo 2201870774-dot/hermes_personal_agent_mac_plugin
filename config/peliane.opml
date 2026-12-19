@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<opml version="2.0">
+  <head>
+    <title>Péliane</title>
+  </head>
+  <body>
+    <outline text="工程" title="工程" type="rss" xmlUrl="https://news.mit.edu/rss/topic/mechanical-engineering" />
+    <outline text="系统" title="系统" type="rss" xmlUrl="https://spectrum.ieee.org/feeds/feed.rss" />
+    <outline text="能源" title="能源" type="rss" xmlUrl="https://news.mit.edu/rss/topic/energy" />
+    <outline text="历史" title="历史" type="rss" xmlUrl="https://www.smithsonianmag.com/rss/history/" />
+    <outline text="人文" title="人文" type="rss" xmlUrl="https://daily.jstor.org/feed/" />
+    <outline text="教育" title="教育" type="rss" xmlUrl="https://news.mit.edu/rss/topic/education" />
+    <outline text="科学" title="科学" type="rss" xmlUrl="https://www.quantamagazine.org/feed/" />
+    <outline text="航天" title="航天" type="rss" xmlUrl="https://www.nasa.gov/feed/" />
+    <outline text="技术" title="技术" type="rss" xmlUrl="https://www.solidot.org/index.rss" />
+  </body>
+</opml>

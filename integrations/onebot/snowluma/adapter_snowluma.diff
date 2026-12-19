@@ -1,0 +1,276 @@
+--- a/plugins/onebot-platform/adapter.py
++++ b/plugins/onebot-platform/adapter.py
+@@ -34,6 +34,7 @@
+ 
+ import asyncio
+ import base64
++import hashlib
+ import hmac
+ import importlib
+ import io
+@@ -527,6 +528,12 @@
+         self._reader_task: Optional[asyncio.Task] = None
+         self._reconnect_task: Optional[asyncio.Task] = None
+         self._stopping = False
++        # SnowLuma binding guards: fail closed on wrong bot identity, history
++        # replay, self-loop events and offline outbound delivery.
++        self._started_at = time.time()
++        self._online: Optional[bool] = None
++        self._bot_digest = self._load_bot_digest()
++        self._seen_message_ids: Dict[str, float] = {}
+         self._last_event_ts = 0.0
+         # 戳一戳回复冷却：chat_id -> 上次回复时间戳（time.time 秒）
+         self._poke_last_reply: Dict[str, float] = {}
+@@ -1214,6 +1221,7 @@
+         self._ws = ws
+         logger.info("[onebot] forward WS connected to %s", self._url)
+         self._reader_task = asyncio.create_task(self._forward_read_loop(ws))
++        asyncio.create_task(self._refresh_bound_status())
+ 
+     async def _forward_read_loop(self, ws) -> None:
+         try:
+@@ -1284,8 +1292,17 @@
+                 fut.set_result(data)
+             return
+         post_type = data.get("post_type")
++        sid = data.get("self_id")
++        if sid is not None and not self._bot_identity_ok(sid):
++            logger.warning("[onebot] frame self_id failed bound identity check; dropped")
++            return
+         if post_type == "meta_event":
+-            self._learn_self_id(data.get("self_id"))
++            self._learn_self_id(sid)
++            status = data.get("status") if isinstance(data.get("status"), dict) else {}
++            if "online" in status or "good" in status:
++                self._online = bool(
++                    status.get("online") is True and status.get("good") is True
++                )
+             return
+         if post_type == "message":
+             asyncio.create_task(self._process_message(data))
+@@ -1454,11 +1471,48 @@
+             f"✅ 已{verdict}{kind_label}"
+             f"（#{record.get('seq')}，申请人 {record.get('user_id', '?')}）"
+         )
++
++    @staticmethod
++    def _load_bot_digest() -> Optional[str]:
++        try:
++            p = Path.home() / ".local/share/peliane-snowluma/runtime/binding/account.sha256"
++            val = p.read_text(encoding="utf-8").strip().lower()
++            return val if re.fullmatch(r"[0-9a-f]{64}", val) else None
++        except OSError:
++            return None
++
++    def _bot_identity_ok(self, self_id) -> bool:
++        if self_id is None:
++            return False
++        sid = str(self_id)
++        if self._bot_qq and sid != self._bot_qq:
++            return False
++        if self._bot_digest:
++            return hashlib.sha256(sid.encode()).hexdigest() == self._bot_digest
++        return bool(self._bot_qq)
++
++    async def _refresh_bound_status(self) -> None:
++        try:
++            info = await self._call_action("get_login_info", {}, timeout=10.0)
++            uid = str((info or {}).get("user_id") or "")
++            if not self._bot_identity_ok(uid):
++                self._online = False
++                logger.warning("[onebot] bound bot identity check failed on connect")
++                return
++            st = await self._call_action("get_status", {}, timeout=10.0)
++            self._online = bool(
++                (st or {}).get("online") is True and (st or {}).get("good") is True
++            )
++        except Exception:
++            self._online = False
+ 
+     def _learn_self_id(self, self_id) -> None:
+         if self_id is None:
+             return
+         sid = str(self_id)
++        if not self._bot_identity_ok(sid):
++            logger.warning("[onebot] self_id failed bound identity check; ignored")
++            return
+         if self._self_id is None or self._self_id == sid:
+             self._self_id = sid
+ 
+@@ -1584,6 +1638,54 @@
+         try:
+             message_type = data.get("message_type", "")
+             user_id = str(data.get("user_id", "") or "")
++            # Strict owner-only private relay: no groups, no other users, no
++            # self-loop, no history replay and no duplicate deliveries.
++            if message_type != "private":
++                logger.info("[onebot] non-private message dropped")
++                return
++            if data.get("sub_type") != "friend":
++                logger.info("[onebot] non-friend private message dropped")
++                return
++            if data.get("group_id") not in (None, 0, ""):
++                logger.info("[onebot] message with group_id dropped")
++                return
++            self_id = data.get("self_id")
++            if not self._bot_identity_ok(self_id):
++                logger.warning("[onebot] inbound message failed bound bot identity; dropped")
++                return
++            if user_id == str(self_id) or (self._bot_qq and user_id == self._bot_qq):
++                logger.info("[onebot] self-loop message dropped")
++                return
++            sender = data.get("sender") if isinstance(data.get("sender"), dict) else {}
++            sender_uid = str(sender.get("user_id") or "")
++            if not sender_uid or sender_uid != user_id:
++                logger.info("[onebot] sender.user_id mismatch dropped")
++                return
++            try:
++                ev_time = float(data.get("time"))
++            except (TypeError, ValueError):
++                logger.info("[onebot] message without valid event time dropped")
++                return
++            if ev_time < self._started_at - 5.0:
++                logger.info("[onebot] stale/history message dropped")
++                return
++            if abs(time.time() - ev_time) > 180.0:
++                logger.info("[onebot] message time skew beyond 180s dropped")
++                return
++            mid = data.get("message_id")
++            if mid is not None:
++                key = str(mid)
++                now = time.time()
++                if key in self._seen_message_ids:
++                    logger.info("[onebot] duplicate message dropped")
++                    return
++                self._seen_message_ids[key] = now
++                for old_key, ts in list(self._seen_message_ids.items()):
++                    if ts < now - 3600.0:
++                        self._seen_message_ids.pop(old_key, None)
++                if len(self._seen_message_ids) > 4096:
++                    for old_key in list(self._seen_message_ids)[:1024]:
++                        self._seen_message_ids.pop(old_key, None)
+             self._learn_self_id(data.get("self_id"))
+             raw = data.get("raw_message", "") or ""
+             message = data.get("message")
+@@ -2006,7 +2108,8 @@
+                         {"file": r_file, "out_format": "wav"},
+                         timeout=15.0,
+                     )
+-                    url = data.get("url") or data.get("file") or ""
++                    r_b64 = data.get("base64") or ""
++                    url = f"base64://{r_b64}" if r_b64 else (data.get("url") or data.get("file") or "")
+                 except Exception as e:
+                     logger.debug("[onebot] get_record failed for %s: %s", r_file, e)
+             if not url:
+@@ -2128,7 +2231,8 @@
+                                 {"file": r_file, "out_format": "wav"},
+                                 timeout=15.0,
+                             )
+-                            r_url = rdata.get("url") or rdata.get("file") or ""
++                            r_b64 = rdata.get("base64") or ""
++                            r_url = f"base64://{r_b64}" if r_b64 else (rdata.get("url") or rdata.get("file") or "")
+                         except Exception as e:
+                             logger.debug("[onebot] get_record failed: %s", e)
+                     if not r_url:
+@@ -2228,12 +2332,20 @@
+         # hash → get_image API 换取真实 URL
+         try:
+             data = await self._call_action("get_image", {"file": file}, timeout=10.0)
++            if data.get("base64"):
++                return await self._resolve_image("", "base64://" + str(data["base64"]))
+             real = data.get("url") or data.get("file", "")
+             if real.startswith(("http://", "https://")):
+                 return await self._download_image(real)
+             if real and not real.startswith(("base64://", "file://")):
+                 p = Path(real)
+-                return str(p) if p.exists() else None
++                if p.exists():
++                    return str(p)
++                if real.startswith("/app/.config/QQ/"):
++                    qq_root = (Path.home() / ".local/share/peliane-snowluma/persist/config/QQ").resolve()
++                    mapped = (qq_root / real[len("/app/.config/QQ/"):]).resolve()
++                    if mapped.is_relative_to(qq_root) and mapped.is_file():
++                        return str(mapped)
+         except Exception as e:
+             logger.info("[onebot] get_image failed for file=%s: %s", file, e)
+         return None
+@@ -2445,8 +2557,11 @@
+                 )
+         # 2. 私聊直链（不依赖容器内路径）
+         try:
++            pf_params: Dict[str, Any] = {"file_id": fid}
++            if data.get("file_hash"):
++                pf_params["file_hash"] = str(data["file_hash"])
+             direct = await self._call_action(
+-                "get_private_file_url", {"file_id": fid}, timeout=15.0
++                "get_private_file_url", pf_params, timeout=15.0
+             )
+             url = direct.get("url") or ""
+             if url:
+@@ -2733,6 +2848,12 @@
+         reply_to: Optional[str] = None,
+         metadata: Optional[Dict[str, Any]] = None,
+     ) -> SendResult:
++        if self._online is False:
++            return SendResult(
++                success=False,
++                error="OneBot offline",
++                retryable=False,
++            )
+         if self._ws is None:
+             return SendResult(
+                 success=False,
+@@ -2740,6 +2861,13 @@
+                 retryable=True,
+             )
+         kind, target = _split_chat_id(chat_id)
++        if (kind != "private" or target not in self._allow_from
++                or (self._bot_qq and target == self._bot_qq)):
++            return SendResult(
++                success=False,
++                error="recipient blocked",
++                retryable=False,
++            )
+         # 普通用户会话出站敏感意图审计（软限制兜底观测，非硬拦截）
+         if chat_id in getattr(self, "_member_chats", set()):
+             hit = _load_onebot_utils().scan_sensitive(content or "")
+@@ -2829,23 +2957,23 @@
+                     ext = Path(media_path).suffix.lower()
+                     # Only is_voice becomes a QQ voice bubble (record); an
+                     # audio attachment without the voice flag stays a file.
+-                    kind = (
++                    seg_kind = (
+                         "file" if force_document
+                         else "record" if is_voice
+                         else "image" if ext in _IMAGE_EXTS
+                         else "video" if ext in (".mp4", ".mov")
+                         else "file"
+                     )
+-                    max_bytes = IMAGE_MAX_BYTES if kind == "image" else MEDIA_MAX_BYTES
++                    max_bytes = IMAGE_MAX_BYTES if seg_kind == "image" else MEDIA_MAX_BYTES
+                     # T11 review #1: metadata.media_files are outbound
+                     # attachments read from local disk — same validator gate
+                     # as every other outbound read.
+                     b64 = await self._file_to_base64(media_path, max_bytes=max_bytes, gate=True)
+                     if b64:
+                         data = {"file": f"base64://{b64}"}
+-                        if kind == "file":
++                        if seg_kind == "file":
+                             data["name"] = Path(media_path).name
+-                        media_segments.append({"type": kind, "data": data})
++                        media_segments.append({"type": seg_kind, "data": data})
+ 
+             # QQ doesn't render Markdown — convert common syntax to readable
+             # plain text BEFORE delivery so the bubble is clean. Boundary
+@@ -3094,6 +3222,11 @@
+             return None
+ 
+     async def _call_action(self, action: str, params: Dict[str, Any], timeout: float = ACTION_TIMEOUT) -> Dict[str, Any]:
++        if action in {
++            "send_private_msg", "send_msg", "send_group_msg", "send_forward_msg",
++            "send_private_forward_msg", "delete_msg",
++        } and self._online is False:
++            raise RuntimeError("OneBot offline")
+         ws = self._ws
+         if ws is None:
+             raise ConnectionError("OneBot WebSocket not connected")

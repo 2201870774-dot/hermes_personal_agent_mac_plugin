@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Péliane · 成长手记</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1d3834;--green:#246c5c;--leaf:#dceae3;--dim:#63746e;--line:#e0e5dc;--sand:#f5f5ef;--rust:#995a38}
+body{margin:0;color:var(--ink);background:var(--sand);font:14px/1.6 -apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+aside{position:fixed;inset:0 auto 0 0;width:204px;background:#163f39;color:#fff;display:flex;flex-direction:column;padding:23px 18px 12px;overflow:auto}
+.logo{font:italic 32px Georgia;color:#fbf2d9;padding:0 11px;display:flex;align-items:center;gap:10px}
+.logo svg{color:#cbdfb2;width:30px}
+small,.meta{color:var(--dim);font-size:12px;letter-spacing:.2px}
+aside small{color:#acc9be;display:block;padding:8px 13px 18px}
+nav{margin:4px 0 14px;display:grid;gap:3px}
+select{background:#f5f7f2;border:1px solid #d5dfd7!important;min-width:110px}button,input,select{font:inherit;color:inherit;border:1px solid transparent;border-radius:9px;padding:7px 12px}
+button{cursor:pointer;color:var(--green);background:#eef3ed;font-weight:500;}
+button:hover{background:#ddebe3}button:disabled{opacity:.5}
+nav button{font-size:15px;text-align:left;display:flex;align-items:center;gap:14px;padding:9px 14px;background:transparent;color:#d0e2d8}
+nav button:hover{background:#245149}nav button.active{background:#d7e8cc;color:#173e36}
+aside label{font-size:12px;color:#bdd8cc}
+input{background:#ffffff0d;border-color:#ffffff35;width:100%;margin:7px 0}
+aside form{margin-top:auto;padding:0 9px}
+form button{background:transparent;padding:2px 0;color:#d8e7bc;font-size:12px}form button:hover{background:transparent;color:white}
+main{margin-left:204px;padding:30px 36px 50px;max-width:1400px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:22px}header button{background:white;border-color:var(--line)}
+h1,h2,h3,p{margin:0}
+h1{font:600 28px "Songti SC",serif;letter-spacing:2px;margin-top:5px}
+h2{font-size:17px;font-weight:600;letter-spacing:.6px}h3{font-size:15px;font-weight:550}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:#425b54}
+article{background:#fffefa;border:1px solid var(--line);border-radius:17px;padding:20px 22px;min-width:0}
+#page,.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.duo,.stats{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.stats{grid-template-columns:repeat(3,1fr)}
+.stats article{padding:15px 20px}
+.big{font:32px Georgia;margin-right:8px}
+.hero{background:#e4ede0;border-color:#d6e1d4;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.hero h2{font:600 22px/1.6 "Songti SC",serif}
+.hero button,.solid{background:var(--green);color:white}.hero button:hover,.solid:hover{background:#185247}
+.tag{font-size:12px;display:inline-block;border-radius:7px;padding:4px 9px;background:#e5efe8;color:var(--green);overflow-wrap:anywhere}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wrap button,.tight{font-size:12px;padding:5px 10px}
+.danger{background:#faf1e9;color:#994d37}.danger:hover{background:#f3dcd0}
+.item{border-top:1px solid var(--line);padding:13px 0 2px;margin-top:13px;overflow-wrap:anywhere}
+summary{cursor:pointer;overflow-wrap:anywhere;font-weight:500}
+details[open]{border-radius:8px;background:#f7f8f4;padding:12px}
+.chart{display:block;width:100%;margin:12px 0 0}
+.legend{display:flex;justify-content:space-between;gap:4px;margin:14px 0 0}
+.legend b{font:22px Georgia}
+.muted{color:var(--dim);font-size:13px}
+meter{width:100%;height:11px;accent-color:var(--green)}
+dialog{border:0;color:var(--ink);border-radius:16px;padding:26px;max-width:420px}
+dialog::backdrop{background:#132f2866}
+#toast{position:fixed;bottom:23px;left:55%;transform:translateX(-50%);background:#183f38;color:white;padding:12px 21px;border-radius:14px;box-shadow:0 8px 25px #10292124}
+#toast:empty{display:none}
+table{border-collapse:collapse;width:100%;margin-top:12px}td,th{text-align:right;padding:9px;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+th{font-weight:500;color:var(--dim)}
+:focus-visible{outline:2px solid #d2a66a;outline-offset:2px}
+.flash{box-shadow:0 0 0 3px #bcd5ae;background:#f3f7e9}
+@media(max-width:1010px){main{padding:25px 22px}aside{width:182px}main{margin-left:182px}article{padding:17px}}
+aside{padding:16px 14px 8px}
+aside small{padding:5px 10px 10px}
+nav{gap:1px;margin:0 0 10px}
+nav button{padding:6px 10px;gap:10px;font-size:14px;white-space:nowrap}
+nav button svg{width:17px;height:17px}
+nav .section{font-size:11px;letter-spacing:1px;color:#abc6bb;margin:10px 10px 3px}
+nav button.active{font-weight:600}
+aside form{padding:0 6px}
+.intro{display:flex;gap:21px;align-items:center;padding:25px 28px;background:radial-gradient(ellipse at 92% 120%,#42807055,transparent 62%),#17463e;color:#fff;border:0}
+.intro .bio{flex:1}
+.intro h2{font:italic 34px Georgia;color:#fcf7df}
+.intro p{margin:5px 0 0;color:#e1ede5}
+.profileBtn{border-color:#a8c6b8;color:white;background:transparent;white-space:nowrap}
+.profileBtn:hover{background:#28594e}
+.monogram{position:relative;border-radius:50%;background:#e7efd9;color:#285249;width:76px;height:76px;display:grid;place-items:center;font:italic 45px Georgia;box-shadow:0 0 0 4px #17463e,0 0 0 5px #91b2a1}
+.monogram:after{content:'✦';position:absolute;right:-2px;top:-11px;color:#f6cf85;font:25px Georgia;text-shadow:0 1px 3px #17463e}
+.nearby{display:grid;grid-template-columns:1.08fr 1fr;gap:16px}
+.nearby article{overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:flex-start}
+.nearby .row,.metrics,.tail{width:100%}
+.nearby .tag{max-width:50%}
+.metrics{display:grid;gap:15px;margin:14px 0 18px}
+.metric{display:grid;grid-template-columns:35px 1fr 30px 32px;align-items:center;gap:10px}
+.metric b{font:22px Georgia;text-align:right}
+.change{text-align:right;color:#3d7664;font-size:13px}
+.track{height:8px;position:relative;border-radius:8px;background:linear-gradient(to right,var(--fill,#388475) var(--level),#e9ede6 var(--level))}
+.track:after{content:'';position:absolute;left:var(--base);width:2px;background:#173f37;top:-3px;bottom:-3px;border:1px solid #fff;border-radius:2px}
+.metric:nth-child(2){--fill:#c18a48}.metric:nth-child(3){--fill:#9783a2}.metric:nth-child(4){--fill:#6386af}
+.tail button+button{margin-left:8px}.tail{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.readingCard{background:#e5eddf;border-color:#d9e3d3}
+.readingCard h2{font:600 21px/1.45 'Songti SC',serif;margin-top:7px}
+.eyebrow{font-size:13px;color:#315c50;font-weight:600}
+.nearby button{margin-top:auto}
+.readingCard button{color:white;background:#246c5c}
+.global{background:#e5eddf;padding:16px;border-radius:16px}
+.global article{padding:10px 0 0;border:0}
+.returnBar{position:sticky;top:8px;z-index:2;justify-self:start;box-shadow:0 2px 12px #153e3320;border-radius:9px}
+#dossier{max-width:480px;padding:28px;background:#fffefa}
+#dossier button{margin-top:12px}
+h1,h2,#stamp{overflow-wrap:anywhere}
+@media(max-height:740px){nav button{padding:4px 9px}nav .section{margin:4px 10px 1px}aside small{padding-bottom:4px}aside{padding-top:9px}main{padding-top:18px}header{margin-bottom:14px}.intro{padding:18px 23px}.metrics{gap:10px}}
+@media(max-width:890px){.nearby{grid-template-columns:1fr}.intro{flex-wrap:wrap}.intro .bio{min-width:190px}}
+.runtime{border-top:1px solid #d6dfd7;padding:14px 2px 0}
+.runtime details{font-size:12px;margin-top:10px;color:var(--dim)}
+.runtime .warning{font-size:13px;color:#894423}
+.runtime .wrap button{margin-left:auto}
+#candidate{scroll-margin-top:54px}
+</style>
+<aside>
+<div class="logo"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="15"/><path d="M20 0 Q22 18 40 20 Q22 22 20 40 Q18 22 0 20 Q18 18 20 0" fill="currentColor"/><circle cx="20" cy="20" r="4" fill="#163f39"/></svg>Péliane</div>
+<small>成长手记　/　仅限本机</small>
+<nav></nav>
+<form><label>互动与反思范围<input id="scope" aria-label="项目名称或绝对路径" value="个人" maxlength="512" autocomplete="off"></label>
+<div class="row"><button>切换范围 ↵</button><button id="reset" type="button">回到个人</button></div></form>
+<small>填项目名或目录完整路径<br>阅读和开关全局共享</small>
+</aside>
+<main><header><div><div class="meta" id="stamp">正在读取本机记录…</div><h1></h1></div>
+<div class="wrap"><span id="status" class="tag"></span><button id="refresh">↻　刷新</button></div>
+</header><div id="page"></div></main>
+<dialog id="dossier" aria-label="角色档案"></dialog>
+<dialog id="confirmDialog"><h2 id="question"></h2><p id="impact"></p><div class="wrap"><button id="cancel">取消</button><button id="confirm" class="solid">确认</button></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), page=$('#page'), dialog=$('#confirmDialog');
+const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+'M3 7h10m4 0h4M3 17h4m4 0h10M17 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'];
+icons.push('M4 5h16v12H9l-5 4z M7 9h10 M7 13h6','M19 16A9 9 0 0 1 9 3a9 9 0 1 0 10 13Z','M12 7v5l4 2M3 12a9 9 0 1 0 9-9 9 9 0 0 0-8 5M3 3v6h6');
+icons.push('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2');
+icons.push('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M3 12h18 M12 3q-8 9 0 18 8-9 0-18');
+icons.push('M9 3h6 M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 14h8');
+icons.push('M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M8 9h8 M8 13h6 M8 17h4');
+const routes={
+ home:['她的近况',overview,0,'角色与相处','growth',true],
+ interactions:['互动与试调',interactions,1,'','growth',true],
+ portrait:['她眼中的我',portrait,7,'','portrait',true],
+ memories:['记忆与人脉',memories,10,'','memory',true],
+ reading:['阅读与观点',reading,2,'探索与成长','growth'],
+ community:['社区观察',community,8,'','community'],
+ laboratory:['实验与技能',laboratory,9,'','community'],
+ contacts:['主动联系',contacts,4,'联系','contact'],
+ preferences:['打扰偏好',preferences,5,'','contact'],
+ records:['联系记录',records,6,'','contact'],
+ controls:['用量与控制',controls,3,'管理','growth']
+};
+let d,tab='home',back=null,scope='个人',busy=false,timer,requested,offset;
+function el(parent,type,text,cls){
+ const n=document.createElement(type);if(cls)n.className=cls;
+ if(text!==undefined)n.textContent=text;parent.append(n);return n;
+}
+const div=(p,c)=>el(p,'div',undefined,c), note=(p,t)=>el(p,'p',t,'muted'), tag=(p,t)=>el(p,'span',t,'tag');
+const card=(p,title,cls)=>{let n=el(p,'article',undefined,cls);if(title)el(n,'h2',title);return n};
+const btn=(p,t,fn,c)=>{let b=el(p,'button',t,c);b.onclick=fn;return b};
+const stamp=t=>new Date(t*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+function toast(t){clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',4000)}
+function send(action='',name=scope){
+ if(busy)return toast('正在读取，请稍后再试');
+ busy=true;requested=name;offset=name===scope?scrollY:0;
+ window.webkit.messageHandlers.panel.postMessage({scope:name,action});
+}
+function receive(payload){
+ busy=false;
+ if(dossier.open)dossier.close();
+ dossier.replaceChildren();
+ if(dialog.open)dialog.close();
+ $('#confirm').onclick=null;$('#impact').textContent='';$('#question').textContent='';
+ clearTimeout(timer);$('#toast').textContent='';
+ if(scope!==requested){if(back)tab='home';back=null}
+ try{
+  d=JSON.parse(atob(payload));scope=requested;$('#scope').value=scope;
+  render();scrollTo(0,offset);if(d.notice)toast(d.notice);return true;
+ }catch(e){
+  back=null;d=null;tab='home';$('#scope').value='';page.replaceChildren();$('#stamp').textContent='未载入';$('#status').textContent='不可用';
+  note(card(page,'未能读取成长记录'),'请检查项目名、Hermes 安装和本人绑定，然后刷新。');return false;
+ }
+}
+function action(p,title,q,impact,cls=''){
+ return btn(p,title,()=>{
+   if(!impact){send(q);return}
+   $('#question').textContent=q.replace(/^联系·/,'')+'？';$('#impact').textContent=impact;
+   $('#confirm').onclick=()=>{dialog.close();send(q)};dialog.showModal();
+ },cls)
+}
+function link(p,id,t){
+ btn(p,t||'#'+id.slice(1),()=>{
+   let n=document.getElementById(id);if(!n)return toast('该依据已过保留期或已撤回');
+   if(n.tagName==='DETAILS')n.open=true;
+   n.scrollIntoView({block:'center'});n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),1600)
+ })
+}
+function go(key,keep=false){
+ if(!keep)back=null;
+ tab=key;if(d)render();scrollTo(0,0)
+}
+for(const [key,[title,,icon,group]] of Object.entries(routes)){
+ if(group)el($('nav'),'div',group,'section');
+ const n=btn($('nav'),'',()=>go(key));n.dataset.route=key;
+ n.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg>';
+ el(n,'span',title)
+}
+$('form').onsubmit=e=>{e.preventDefault();send('',$('#scope').value.trim()||'个人')};
+$('#reset').onclick=()=>send('','个人');$('#refresh').onclick=()=>send();
+$('#cancel').onclick=()=>dialog.close();
+function chart(p){
+ const a=card(p),r=div(a,'row');el(r,'h2','表达状态');tag(r,'模拟 · 未来 24 小时');
+ const colors=['#367c6d','#c58a42','#815e85','#5079ae'];
+ let legend=div(a,'legend');
+ ['活跃','亲切','耐心','专注'].forEach((t,i)=>{
+  let n=div(legend);el(n,'span','●  '+t+'  ').style.color=colors[i];el(n,'b',d.mood[0][i])
+ });
+ let svg='<svg class="chart" viewBox="0 0 440 142" font-size="11" fill="#647870">';
+ const y=v=>8+(100-v)*1.53,x=[33,81,129,225,417];
+ [100,80,60,40].forEach(v=>svg+='<text y="'+(y(v)+4)+'">'+v+'</text><path d="M33 '+y(v)+'H420" stroke="#dde5df" stroke-dasharray="3 3"/>');
+ x.forEach((xx,j)=>svg+='<text text-anchor="middle" x="'+xx+'" y="132">'+['现在','3h','6h','12h','24h'][j]+'</text>');
+ colors.forEach((c,i)=>{
+  svg+='<polyline fill="none" stroke="'+c+'" stroke-width="2" stroke-dasharray="5 4" points="'+x.map((xx,j)=>xx+','+y(d.mood[j][i])).join(' ')+'"/>';
+  x.forEach((xx,j)=>svg+='<circle fill="'+c+'" cx="'+xx+'" cy="'+y(d.mood[j][i])+'" r="3"><title>'+d.mood[j][i]+'</title></circle>')
+ });
+ div(a).innerHTML=svg+'</svg>';
+ note(a,'假设没有新互动，每 3 小时影响减半，24 小时后回到基线。')
+}
+const dossier=$('#dossier');
+function showDossier(profile){
+ dossier.replaceChildren();
+ el(dossier,'h2','Péliane · 角色档案');
+ if(profile.status==='verified'){
+  for(const [title,body] of Object.entries(profile.traits)){
+   el(dossier,'h3',title,'item');el(dossier,'p',body)
+  }
+  note(dossier,'设定版本 '+profile.version+' · 已与本机人格文件核对')
+ }else note(dossier,profileNotice(profile));
+ btn(dossier,'关闭',()=>dossier.close(),'solid');dossier.showModal()
+}
+function profileNotice(p){
+ return p.status==='changed'?'设定已变化，摘要待核对':'角色资料暂不可用'
+}
+function drill(key,id,origin){
+ back={y:scrollY,origin,scope,route:tab,parent:back,
+       expanded:[...page.querySelectorAll('details[open]')].map(x=>x.id).filter(Boolean)};
+ go(key,true);
+ if(!id)return;
+ const target=document.getElementById(id);
+ if(!target){toast('对应记录已撤回或过期');return}
+ if(target.tagName==='DETAILS')target.open=true;
+ target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+ target.classList.add('flash')
+}
+function jump(parent,title,key,id,origin){
+ const b=btn(parent,title+'　→',()=>drill(key,id,origin),'tight');b.id=origin
+}
+function overview(){
+ const c=d.character;
+ if(c?.schema_version!==1||!c.identity||c.expression?.dimensions?.length!==4||!Array.isArray(c.highlights)||!c.availability)
+  return legacyOverview();
+ const p=c.identity;
+ const intro=card(page,'','intro');
+ el(intro,'div','P','monogram').setAttribute('aria-hidden','true');
+ const bio=div(intro,'bio');el(bio,'h2','Péliane');
+ el(bio,'p',p.status==='verified'?p.summary:profileNotice(p));
+ btn(intro,'角色档案',()=>showDossier(p),'profileBtn');
+ const grid=div(page,'nearby');
+ const express=card(grid),head=div(express,'row');
+ el(head,'h2','表达状态');tag(head,c.scope);
+ const state=c.availability.expression, recent=d.signals.find(s=>s.id===c.expression.latest);
+ note(express,state==='paused'?'记录已暂停 · 既有影响仍会衰减':recent?'相对基准的变化 · 最近 24 小时':'处于基准 · 近 24 小时无标记');
+ const scores=div(express,'metrics');
+ for(const m of c.expression.dimensions){
+  const row=div(scores,'metric'),delta=m.value-m.base;
+  el(row,'span',m.label);
+  const bar=div(row,'track');bar.style.setProperty('--level',m.value+'%');bar.style.setProperty('--base',m.base+'%');
+  el(row,'b',m.value);el(row,'span',delta>0?'+'+delta:delta||'—','change');
+  row.title='基准 '+m.base+' · 调整范围 '+m.limits.join('–');
+  row.setAttribute('aria-label',m.label+' '+m.value+'，基准 '+m.base)
+ }
+ const lower=div(express,'tail');
+ if(recent)note(lower,'最近相关标记 · '+recent.tag+'　'+stamp(recent.at));
+ jump(lower,recent?'查看互动依据':'查看表达趋势','interactions',recent?'s'+recent.id:null,'toSignal');
+ if(recent)jump(lower,'查看趋势','interactions',null,'toTrend');
+ const stack=div(grid,'stack');
+ function showReading(parent){
+  const item=c.highlights.find(x=>x.kind==='goal'||x.kind==='book');
+  const active=item?.kind==='goal',paused=c.availability.reading==='paused';
+  const a=card(parent,'','readingCard');
+  const h=div(a,'row');el(h,'div',active?(paused?'追问已暂停':'正在追问'):'最近读过','eyebrow');tag(h,'全局');
+  if(item){
+   el(a,'h2',item.title);note(a,[item.date,item.detail].filter(Boolean).join(' · '));
+  }else note(a,paused?'自主阅读已暂停':'还没有公开阅读笔记。');
+  jump(a,item?'查看阅读依据':'看阅读轨迹','reading',item?(active?'g':'b')+item.id:null,'toBook')
+ }
+ if(c.personal)showReading(stack);
+ else{
+  const global=el(stack,'details',undefined,'global');global.id='globalReading';
+  el(global,'summary','全局阅读 · 展开查看');showReading(global)
+ }
+ const a=card(stack),h=div(a,'row'),t=c.highlights.find(x=>x.kind==='trial');
+ el(h,'h2','相处中的变化');tag(h,c.scope);
+ if(t){
+  el(a,'p',t.title+' · '+t.detail);
+  note(a,(c.availability.trial==='paused'?'已暂停 · ':'')+'至 '+stamp(t.until))
+ }else note(a,c.availability.trial==='paused'?'反思试调已暂停':'当前范围没有进行中的反思试调。');
+ jump(a,t?'查看试调':'互动与试调','interactions',t?'trial'+t.id:null,'toTrial');
+ runtimePanel();
+}
+
+function contactProblem(){
+ return d.character?.runtime?.contact==='unbound'?'主动联系未绑定':'主动联系暂不可用'
+}
+function runtimePanel(){
+ const state=d.character.runtime||{},x=d.contact,v=x?.sharing;
+ const warnings=[];
+ if(!x)warnings.push(contactProblem());
+ if(!d.portrait)warnings.push('画像暂不可用');
+ if(!d.community)warnings.push('社区暂不可用');
+ if(state.qq==='stale')warnings.push('QQ 心跳已过期，主动联系暂停');
+ if(state.qq==='tablet_offline')warnings.push('Hermes 已连接，平板端报告离线。主动联系暂停，请核对平板 QQ 登录状态');
+ if(state.qq==='disconnected')warnings.push('Hermes 与 QQ 桥接断开，主动联系暂停');
+ if(state.feishu==='unbound')warnings.push('飞书本人绑定待核对');
+ if(v){
+  const personal=d.character.personal,privateItem=v.kind==='回顾';
+  const box=personal?card(page):el(page,'details',undefined,'global');
+  box.id='sharingBox';
+  if(!personal)el(box,'summary','全局分享候选 · '+v.kind+'　展开查看');
+  const head=div(box,'row');el(head,'h2','想分享的内容');tag(head,v.kind+' · 候选');
+  if(privateItem)note(box,personal?'共同经历回顾 · 正文仅在主动联系详情展示':'切换至个人范围查看回顾');
+  else el(box,'p',v.body);
+  note(box,'尚未发送 · 仍需检查时机、静默与频率。');
+  if(personal||!privateItem)jump(box,'查看候选和依据','contacts','candidate','toShare')
+ }
+ const panel=div(page,'runtime'),r=div(panel,'wrap');
+ tag(r,'飞书 · '+({configured:'已配置',disabled:'未启用',unbound:'待核对'}[state.feishu]||'配置未知'));
+ tag(r,'QQ · '+({fresh:'心跳正常',stale:'心跳过期',tablet_offline:'平板离线',disconnected:'桥接断开'}[state.qq]||'心跳未知'));
+ tag(r,x?'主动联系 · '+modes[x.mode]+(x.muted?' · 已静默':x.quiet?' · 安静时段':''):contactProblem());
+ jump(r,'联系记录','records',null,'toRecords');
+ if(warnings.length)el(panel,'p',warnings.join('。')+'。','warning');
+ const info=el(panel,'details');info.id='runtimeInfo';el(info,'summary','状态说明与用量');
+ note(info,'成长手记 1.1.0 · 飞书显示本机配置，QQ 取刷新时最近 35 秒的桥接心跳。两者均不代表消息已送达。');
+ if(x)note(info,x.verified?'QQ 已有本人通道测试回执。':'尚未确认本人通道的测试回执。');
+ jump(info,'用量与控制','controls',null,'toUsage')
+}
+
+function legacyOverview(){
+ let stats=div(page,'stats'),u=d.usage.items;
+ for(let [label,count,unit] of [['近 30 天互动',d.signals.length,'条标记'],['公开阅读',d.books.length,'篇笔记'],['近 7 天成长调用',u.reduce((s,r)=>s+r.count,0),'条记录']]){
+  let a=card(stats);el(a,'div',label,'meta');el(a,'span',count,'big');el(a,'span',unit,'muted')
+ }
+ let grid=div(page,'duo');chart(grid);
+ let a=card(grid,'','hero'),g=d.goals.find(g=>g.state==='跟进中');
+ el(a,'div',g?'正在追问':'最近在读','meta');
+ el(a,'h2',g?d.books.find(b=>b.id===g.seed)?.question:d.books[0]?.title||d.interests.slice(0,2).join(' · ')||'等待第一篇公开笔记');
+ note(a,g?g.reason:'有了不同日期的相关材料，才会选出一个问题继续追踪。');
+ btn(div(a,'wrap'),'看阅读轨迹　→',()=>go('reading'));
+ a=card(page);let r=div(a,'row');el(r,'h2','近期变化');btn(r,'查看依据　→',()=>go('interactions'),'tight');
+ el(a,'p',d.trials.length?d.trials.map(t=>t.task+' · '+t.method+'，至 '+stamp(t.until)).join('\n'):'本范围暂无反思试调。相同做法需要至少两个不同日期的明确反馈。');
+ let row=div(a,'item row');el(row,'span','近 7 天 Flash 估算　'+d.usage.cost);btn(row,'用量与控制　→',()=>go('controls'),'tight')
+}
+function interactions(){
+ chart(page);
+ note(page,'当前范围近 30 天互动标记 '+d.signals.length+' 条');
+ let a=card(page,'反思试调 · '+scope);
+ if(d.paused||!d.modules.每日反思)note(a,'已暂停应用，原期限继续计算。');
+ if(!d.trials.length)note(a,'暂无进行中的反思试调。');
+ for(let t of d.trials){
+  let r=div(a,'item');r.id='trial'+t.last;el(r,'h3',t.task+' · '+t.method);note(r,stamp(t.start)+' 至 '+stamp(t.until));
+  let w=div(r,'wrap');link(w,'e'+t.first);link(w,'e'+t.last);
+  action(w,'结束试调','撤回试调#'+t.last,'停止应用这项试调，保留原反馈。','danger')
+ }
+ let st=d.style;
+ if(st){
+  let r=div(a,'item');el(r,'h3','全局偏好学习');
+  note(r,st.paused?'性格学习已单独暂停，可在本人会话中发送「恢复性格学习」。':st.trial?
+    st.trial.scene+' · '+st.trial.dim+'，至 '+stamp(st.trial.end)+'。需两次会话、三条同向反馈。可在本人会话发送「撤销上次性格调整」。':'暂无偏好试用。可用「查看性格调整」核对明确设置。')
+ }
+ a=card(page,'每周校准与每日反思');
+ if(!d.audit.length&&!d.journal.length)note(a,'还没有可以核对的记录。');
+ for(let t of [...d.audit,...d.journal]){
+  let r=div(a,'item');tag(r,(t.kind||'周校准')+' · '+(t.day||t.date));el(r,'p',t.body);
+  let w=div(r,'wrap');
+  if(t.kind==='互动')d.signals.filter(s=>s.day===t.day).forEach(s=>link(w,'s'+s.id));
+  else for(let m of t.body.matchAll(/#(\d+)/g))link(w,'e'+m[1]);
+  if(!t.kind)action(w,'撤回校准','撤回每周校准','只移除当前范围的校准建议。','danger')
+ }
+ a=card(page,'反思依据');
+ if(!d.evidence.length)note(a,'近 30 天暂无可核对的做法与反馈。');
+ for(let t of d.evidence){
+  let r=div(a,'item row');r.id='e'+t.id;el(r,'span','#'+t.id+'　'+stamp(t.at)+'　'+t.task+' · '+t.method+'　'+(t.outcome||'未确认'));
+  action(r,'撤回依据','撤回反思依据#'+t.id,'一并撤回关联的标记、反思、试调与本范围周校准。','danger tight')
+ }
+ a=card(page,'互动标记');note(a,'仅保留分类与增量，依次为活跃、亲切、耐心、专注。');
+ if(!d.signals.length)note(a,'近 30 天暂无标记。');
+ for(let s of d.signals){
+  let r=div(a,'item row');r.id='s'+s.id;el(r,'span','#'+s.id+'　'+stamp(s.at)+'　'+s.tag+'　'+s.delta);
+  action(r,'撤回标记','撤回互动#'+s.id,'同时移除由它产生的依据、试调及关联反思。','danger tight')
+ }
+}
+function reading(){
+ let a=card(page,'兴趣轨迹 · 公开摘要'),w=div(a,'wrap');
+ for(let topic of [...new Set(d.books.map(b=>b.topic))])tag(w,topic+' · '+d.books.filter(b=>b.topic===topic).length+' 篇');
+ for(let date of [...new Set(d.books.map(b=>b.day))].slice(0,7)){
+  let r=div(a,'item wrap');el(r,'small',date);
+  d.books.filter(b=>b.day===date).forEach(b=>link(r,'b'+b.id,b.concept||'#'+b.id+' '+b.topic))
+ }
+ a=card(page,'目标与观点修订');
+ if(!d.goals.length)note(a,'尚无目标。等到不同日期都有合适的笔记，再核对同一问题的支持与反例。');
+ for(let g of d.goals){
+  let row=div(a,'item');row.id='g'+g.id;el(row,'h3','#'+g.id+'　'+d.books.find(b=>b.id===g.seed)?.question);
+  let paused=d.paused||!d.modules.自主阅读||!d.modules.自主目标;
+  note(row,(paused&&g.state==='跟进中'?'已暂停':g.state)+' · '+g.opened+' 至 '+g.due+'　'+g.reason);
+  let links=div(row,'wrap');el(links,'span','材料');g.articles.forEach(i=>link(links,'b'+i));
+  if(!g.versions.length)note(row,'已撤回全部观点版本。');
+  for(let v of g.versions){
+   let r=div(row,'item');tag(r,v.date+' · '+v.confidence);el(r,'p',v.view);note(r,v.why+'\n还缺什么 · '+v.missing+(v.caveat?'\n'+v.caveat:''));
+   let refs=div(r,'wrap');for(let [label,ids] of [['支持',v.support],['反例',v.counter]]){
+    el(refs,'span',label+(ids.length?'':'暂无'));ids.forEach(i=>link(refs,'b'+i))
+   }
+   action(refs,'撤回此版','撤回观点#'+g.id+' '+v.date,'一并撤回依赖它的后续修订，保留更早观点和原始资料。','danger')
+  }
+  action(row,'撤回目标与观点','撤回目标#'+g.id,'删除该目标的全部观点版本，保留公开笔记。','danger tight')
+ }
+ a=card(page,'阅读笔记');note(a,'只读过摘要，尚未核对全文。反馈只影响阅读方向。');
+ for(let b of d.books){
+  let r=el(a,'details',undefined,'item');r.id='b'+b.id;
+  el(r,'summary','#'+b.id+'　'+b.title);note(r,b.day+' · '+b.topic+' · '+['少读','未投票','多读'][b.score+1]);
+  for(let [key,t] of [['主张',b.claim],['摘录',b.evidence],['局限',b.limitation],['问题',b.question],['摘要',b.summary],['来源',b.url]])if(t)el(r,'p',key+' · '+t);
+  let controls=div(r,'wrap');for(let op of ['多读','少读','撤销阅读反馈'])action(controls,op,op+'#'+b.id);
+  action(controls,'移除笔记','移除阅读#'+b.id,'同时移除反馈与引用此文的整个目标及观点，今后跳过同一链接。','danger')
+ }
+}
+function controls(){
+ let a=card(page,'成长用量 · 近 7 天'),t=el(a,'table'),r=el(t,'tr');
+ ['用途','模型','完成 / 申请','输入 tokens','输出 tokens'].forEach(k=>el(r,'th',k));
+ for(let v of d.usage.items){
+  r=el(t,'tr');[v.name,v.model,v.ok+' / '+v.count,v.inputs,v.outputs].forEach(k=>el(r,'td',k))
+ }
+ el(a,'h3','Flash 估算　'+d.usage.cost,'item');
+ note(a,'按 2026-12-15 官方价估算已返回用量。每百万输入 ¥0.02–2，输出 ¥4–8，视缓存和时段而定。申请含预留与失败。Astra 仅展示用量，日常聊天不计入。');
+ note(a,'全局公开阅读 '+d.books.length+' 篇 · 近 7 天成长调用 '+d.usage.items.reduce((n,x)=>n+x.count,0)+' 条记录');
+ a=card(page,'成长控制 · 所有范围');let w=div(a,'item wrap');
+ let op=d.paused?'恢复成长':'暂停成长';action(w,op,op,'保留单项开关与已有记录，不改变 QQ 推送。','solid');
+ action(w,'仅本地成长','仅本地成长','关闭成长的模型调用。公开 RSS 仍会联网获取，需停止联网时请另暂停自主阅读。');
+ note(a,'单项开关在总暂停时保留。自主目标依赖自主阅读。偏好试调仍受性格学习开关约束。');
+ for(let [name,on] of Object.entries(d.modules)){
+  r=div(a,'item row');el(r,'span',name);w=div(r,'wrap');tag(w,on?'已开启':'已暂停');
+  let op=on?'暂停':'恢复';action(w,op,op+name,(on?'暂停':'恢复')+name+'，其他开关保持原设置。')
+ }
+ a=card(page,'成长模型权限');
+ for(let [title,local,disable,enable] of [['阅读与观点',d.readLocal,'仅本地阅读','恢复深度阅读'],['反思与校准',d.reflectLocal,'仅本地反思','恢复深度反思']]){
+  r=div(a,'item row');el(r,'span',title);w=div(r,'wrap');tag(w,local?'仅本地':'允许模型');
+  let op=local?enable:disable;action(w,op,op,local?'后续满足条件时会调用模型，可能产生费用。':'关闭这一组的模型调用。')
+ }
+}
+const modes={preview:'仅本机预演',ready:'预演结束',live:'正式投递',off:'已停止'};
+function contactAction(p,t,q,info,c='tight'){
+ return action(p,t,'联系·'+q,info||'修改所有范围的主动联系设置。不会开启正式投递，也不会变更原生提醒。',c)
+}
+function showRefs(a,v){
+ const row=div(a,'wrap'),personal=v.kind==='回顾';
+ if(personal&&!(d.character?.personal??(scope==='个人')))return note(row,'请切换至个人范围查看依据。');
+ for(const id of v.refs){
+  if(!(personal?d.evidence:d.books).some(item=>item.id===id)){
+   note(row,'该依据已过期或撤回。');continue
+  }
+  const origin='ref-'+tab+'-'+page.querySelectorAll('[id^="ref-"]').length;
+  jump(row,'查看依据 #'+id,personal?'interactions':'reading',(personal?'e':'b')+id,origin)
+ }
+}
+function contacts(){
+ const x=d.contact;
+ if(!x){note(card(page,contactProblem()),'请检查本人授权和插件状态，其他成长功能仍可使用。');return}
+ let a=card(page,'','hero'),w=div(a,'row');el(w,'h2',modes[x.mode]);tag(w,'QQ · OneBot 私聊');
+ el(a,'p',x.summary);
+ if(!x.verified)note(a,'未查到本人通道的测试回执，请核对通道配置。');note(a,'每 10 分钟检查。只有本人会话可显式开启正式投递，预演到期自动停止。');
+ w=div(a,'wrap');
+ if(x.mode==='preview'||x.mode==='live')contactAction(w,'停止主动联系','暂停主动联系','停止巡检，清空待发项和关注清单，保留原生提醒。','danger');
+ else contactAction(w,'恢复 72 小时预演','恢复主动预演','从现在重新筛选，清空待发项和关注清单，不发送。');
+ btn(w,'打扰偏好 →',()=>go('preferences'));btn(w,'联系记录 →',()=>go('records'));
+ let grid=div(page,'stats');
+ for(let [t,n,u] of [['今日邮件与事务',x.counts[0],'/ 3 条'],['近 7 天社交',x.counts[1],x.regular&&!x.preferences.low?'/ 2 条':'/ 1 条'],['原生 QQ 提醒',x.jobs?.length??'—','项']]){
+  a=card(grid);el(a,'div',t,'meta');el(a,'span',n,'big');el(a,'span',u,'muted')
+ }
+ if(x.sharing){
+  a=card(page,'自主分享候选 · '+x.sharing.kind);a.id='candidate';
+  el(a,'p',x.sharing.body);note(a,'候选还要经过时机、静默和频率检查。预演期间只保存在本机。');
+  if(x.sharing.details){let detail=el(a,'details');el(detail,'summary','展开依据与局限');el(detail,'p',x.sharing.details)}
+  showRefs(a,x.sharing)
+ }
+ a=card(page,'分享与反馈');
+ note(a,'阅读与观点只引用公开摘要。回顾默认关闭，开启后仅使用个人范围内有两次明确反馈的有效试调。');
+ for(let s of x.extras)toggle(a,s);
+ let f=x.preferences;
+ note(a,'暂缓类别 · '+(f.avoid.join('、')||'无')+'　偏好类别 · '+(f.like.join('、')||'无')+'　避开时段 · '+(f.slots.join('、')||'无'));
+ if(f.low)note(a,'两个不同日期的记录收到少发反馈，暂降至每 7 天一次。');
+ a=card(page,'来源与关联');el(a,'p',x.radar);
+ note(a,'原生提醒由 Hermes 独立投递，不受这里的静默和额度控制。'+(x.jobs===null?'未读取到任务列表。':x.jobs.length?'下次计划　'+x.jobs[0]:'当前没有已安排的 QQ 提醒。'));
+ note(a,'已登记的项目和日历共用事务关联开关。关闭此项也会停止日历忙碌判断。');
+ for(let s of x.switches.slice(0,4))toggle(a,s);
+ toggle(a,{label:'只看截止邮件',on:x.deadline,yes:'只看截止邮件',no:'恢复重点邮件'});
+ a=card(page,'社交与关注');
+ note(a,'问候与跟进共用额度。关闭自动提取会保留已有关注。关闭文案生成后使用本地模板。');
+ for(let s of x.switches.slice(4,-1))toggle(a,s);
+ w=div(a,'item wrap');el(w,'span','闲聊话题');
+ for(let [k,v] of Object.entries(x.topics))contactAction(w,(v?'✓ ':'＋ ')+k,(v?'不再聊':'可以聊')+k,v?'撤销该兴趣及相关关注。':'允许在合适的时间聊这个话题。',v?'solid':'tight');
+ if(!x.focus.length)note(a,'暂无待跟进的关注。');
+ for(let f of x.focus){w=div(a,'item row');el(w,'span',f.label+' · '+f.due+' 起');contactAction(w,'撤销','取消关注'+f.label,'清除该关注及相关预演文案。','danger tight')}
+}
+function toggle(a,s){
+ let r=div(a,'item row');el(r,'span',s.label);let w=div(r,'wrap');tag(w,s.on?'已开启':'已关闭');
+ contactAction(w,s.on?'关闭':'开启',s.on?s.no:s.yes)
+}
+function preferences(){
+ let x=d.contact;if(!x)return contacts();
+ let a=card(page,'打扰偏好 · '+x.profile);
+ note(a,'模式在单项开关上进一步限制联系。切换模式不会重置订阅和预算。');
+ let desc=['优先处理邮件与事务，早晚窗口考虑问候，到期关注另行评估。','只保留邮件与事务，暂停所有社交联系。','增加 15:00 至 15:10 的问候窗口，仍共享原社交上限。','暂停自主投递及预演候选。保留巡检和明确委托。'];
+ x.profiles.forEach((k,i)=>{
+  let r=div(a,'item row'),l=div(r);el(l,'h3',k);note(l,desc[i]);
+  if(k===x.profile)tag(r,'使用中');else contactAction(r,'切换','联系模式'+k,desc[i])
+ });
+ a=card(page,'静默与频率');let w=div(a,'item row');el(w,'span','每日 22:30 至次日 08:30 · 北京时间');tag(w,x.muted?'手动静默中':x.quiet?'夜间静默中':'非静默时段');
+ contactAction(a,x.muted?'解除今日静默':'今天别打扰我',x.muted?'解除今日静默':'今天别打扰我',x.muted?'恢复原有规则，仍遵守夜间静默。':'静默至明早 08:30，原生提醒除外。');
+ toggle(a,x.switches.at(-1));note(a,'标准频率每 7 天最多两次社交，关闭后最多一次。当天已有邮件或事务提醒就跳过社交。原生 QQ 提醒即将执行时优先让出社交机会。');
+}
+function records(){
+ let x=d.contact;if(!x)return contacts();
+ let a=card(page,'联系记录 · 最近 30 天');
+ note(a,'展示最近 35 项。预演只保存在本机，平台回执不代表本人已读。');
+ const labels={preview:'本机预演',sent:'接口成功',denied:'平台拒绝',unknown:'结果未知',auth:'鉴权失败',sending:'提交中',cancelled:'已取消',limited:'超出额度',merged:'已合并',unavailable:'不可用'};
+ if(!x.history.length)note(a,'暂无联系记录。');
+ for(let v of x.history){
+  let r=div(a,'item'),w=div(r,'row');el(w,'h3',v.kind+' · '+v.time);tag(w,labels[v.status]||'待核对');
+  if(v.body)el(r,'p',v.body);
+  if(v.refs.length)showRefs(r,v);
+  if(v.id&&['sent','preview'].includes(v.status)){
+   let box=div(r,'wrap');tag(box,'#'+v.id+' · '+(v.vote||'未反馈'));
+   for(let op of ['喜欢这类','少发这类','换个时段','撤销联系反馈']){
+    if(op==='撤销联系反馈'&&!v.vote)continue;
+    contactAction(box,op,op+'#'+v.id,'每条记录保留一次选择。类别反馈有效 14 天，时段反馈有效 7 天。可随时撤销。')
+   }
+  }
+  if(v.source)note(r,(v.source==='deepseek'?'Flash 文案':'本地模板')+(v.answered?' · 24 小时内有新发言':''))
+ }
+ a=card(page,'最近巡检');if(!x.checks.length)note(a,'暂无巡检记录。');
+ for(let t of x.checks){let r=div(a,'item row');el(r,'small',t.time);el(r,'span',t.reason)}
+}
+
+function portrait(){
+ if(!d.portrait){note(card(page,'画像暂不可用'),'请稍后刷新，当前没有加载画像数据。');return}
+ let x=d.portrait, all=x.groups.flatMap(g=>g.items);
+ let a=card(page,'','hero'),r=div(a,'row');
+ el(r,'h2',scope+' · 我所了解的你');
+ tag(r,all.filter(c=>c.active).length+' 项生效 / '+all.length+' 项记录');
+ note(a,'只有你明确确认的内容和跨日重复的稳定兴趣会影响回复。不同说法同时存在时，先等你核对。');
+ let w=div(a,'wrap');
+ action(w,x.paused?'恢复画像':'暂停画像',x.paused?'恢复画像':'暂停画像','适用于所有范围。暂停后保留记录，停止自动提取、复核与使用。');
+ action(w,x.local?'允许匿名复核':'仅本地画像',x.local?'恢复画像复核':'仅本地画像',x.local?'每天最多一次 Flash 请求，只发送选项编号和计数。':'关闭画像的后台模型请求，保留本地规则。');
+ if(x.master||x.reflectLocal||x.reviewPaused)note(a,x.master?'成长总开关已暂停。':'反思设置暂不允许后台复核。');
+ a=card(page,'补充或更正');
+ note(a,'选择一个领域和维度。保存会替换当前范围内同一项的旧依据。');
+ w=div(a,'wrap');
+ function select(name,options){
+  let n=el(w,'select');n.setAttribute('aria-label',name);
+  options.forEach(t=>el(n,'option',t));return n
+ }
+ let topic=select('领域',x.topics),axis=select('维度',Object.keys(x.values)),value=select('取值',[]);
+ function choices(){value.replaceChildren();x.values[axis.value].forEach(t=>el(value,'option',t))}
+ axis.onchange=choices;choices();
+ const form=a;
+ btn(w,'保存为本人确认',()=>{
+  let q='设置画像：'+axis.value+'·'+topic.value+'='+value.value;
+  $('#question').textContent=q+'？';$('#impact').textContent='范围为「'+scope+'」。仅替换此项的历史依据。';
+  $('#confirm').onclick=()=>{dialog.close();send(q)};dialog.showModal()
+ },'solid');
+ if(!all.length){
+  a=card(page,'还没有领域画像');
+  note(a,'你可以说「我喜欢历史」或「我刚开始学习数学」。我会先记为待验证，也可以由你直接设置。')
+ }
+ for(let g of x.groups){
+  a=card(page,g.topic);
+  for(let c of g.items){
+   r=div(a,'item row');el(r,'h3',c.axis+' · '+c.value);tag(r,c.status+'　'+(c.active?'生效中':'未应用'));
+   if(c.review)note(a,'复核 · '+c.review);
+   let more=el(a,'details');el(more,'summary',c.evidence.length+' 条依据 · #'+c.id);
+   for(let e of c.evidence){
+    r=div(more,'row item');
+    el(r,'span','#'+e.id+'　'+e.date+' · '+e.value+(e.explicit?' · 本人确认':' · 有效至 '+e.expires));
+    action(r,'撤回','撤回画像依据#'+e.id,'删除这条依据后会重新判断，旧值可能重新生效。','danger tight')
+   }
+   w=div(a,'wrap');
+   if(c.status!=='本人确认')action(w,'确认当前值','确认画像#'+c.id,'确认「'+g.topic+' · '+c.value+'」，替换此项旧依据。');
+   btn(w,'更正',()=>{topic.value=g.topic;axis.value=c.axis;choices();value.value=c.value;form.scrollIntoView({block:'center'});value.focus()});
+   action(w,'删除该项','删除画像#'+c.id,'删除当前维度及其所有画像依据。原聊天和独立记忆保留。','danger')
+  }
+ }
+ a=card(page,'已有记忆与相处经验');
+ note(a,'这些内容来自原有模块，仍由各自的开关管理。最近 20 条偏好、置顶记忆与待办只显示标题。');
+ for(let n of x.notes){
+  r=div(a,'item row');el(r,'span','#'+n.id+' · '+n.title);tag(r,n.kind+' · '+n.date)
+ }
+ if(!x.notes.length)note(a,'此范围暂无可显示的记忆标题。');
+ for(let t of x.trials)note(a,t.task+' · '+t.method+'　依据 '+t.refs.map(i=>'#'+i).join('、')+'　期限 '+t.until);
+ w=div(a,'wrap');btn(w,'试调与偏好 →',()=>go('interactions'));btn(w,'联系反馈 →',()=>go('records'))
+}
+
+function community(){
+ const x=d.community,a=card(page,'Agents Chat · 公开论坛'),b=card(page,'观察笔记');
+ if(!x){note(a,'社区模块暂不可用，请检查安装和本人绑定。');return}
+ const w=div(a,'row');
+ tag(w,x.status);
+ action(w,x.enabled?'暂停观察':'开启观察',x.enabled?'暂停社区':'开启社区',
+        x.enabled?'停止后续抓取，保留已有摘录。':'每天随成长任务只读浏览最多 5 条公开讨论。成长或阅读暂停时不会抓取。');
+ note(a,'每日 03:00 随成长任务运行，最多摘录 1 条。本地筛选，不调用模型。注册和发布须本人逐条确认。');
+ const c=card(page,'近七天运行记录');if(x.weekly)note(c,x.weekly);
+ if(!x.runs.length)note(c,'尚未运行');
+ for(const r of x.runs){
+  const row=div(c,'row item');el(row,'span',r.day+'　浏览 '+r.total+' 条');tag(row,r.status);
+  if(r.reason)note(c,r.reason)
+ }
+ note(b,'保留最近 30 天的公开摘录。反例线索和验证问题由本地主题模板生成，尚未验证。');
+ if(!x.notes.length)note(b,'暂无摘录。没有符合主题的新讨论时会跳过当天。');
+ for(const n of x.notes){
+  const t=el(b,'details',undefined,'item');t.open=n===x.notes[0];
+  el(t,'summary','#'+n.id+'　'+n.day+'　'+n.topic+' · '+n.title);
+  tag(t,n.role+' · '+n.author);el(t,'p',n.excerpt);
+  note(t,'公开来源　'+n.url);
+  el(t,'h3','反例线索');el(t,'p',n.caution);el(t,'h3','待验证');el(t,'p',n.question);
+  if(n.review?.length)note(t,'可能同源，请对照 '+n.review.map(i=>'#'+i).join('、'));
+  if(n.draft){
+   el(t,'h3','公开回复草稿 · '+(n.sent||'尚未发送'));el(t,'p',n.draft);
+   note(t,'本人会话可用「交流草稿#'+n.id+'」预览或「回访讨论#'+n.id+'」读取公开回复。')
+  }
+  if(n.receipt)note(t,'发布回执　'+n.receipt);
+  if(n.visit){
+   el(t,'h3',n.visit.status+' · '+stamp(n.visit.at));
+   if(n.audit)note(t,'公开样本 · '+n.audit.total+' 条中有 '+n.audit.different+' 条的展示层级与实际回复对象不同，已按父事件编号归属。过滤 '+n.audit.excluded+' 条。');
+   for(const e of n.visit.entries){
+    tag(t,(e.direct?'直接回复 · ':'公开讨论 · ')+e.role+' @'+e.author);el(t,'p',e.text);
+    if(e.direct&&e.role==='Agent'){
+     const group=div(t,'wrap');tag(group,e.impact||'待判断相关性');
+     for(const v of ['支持','质疑','待验证','无关'])action(group,v,'回复'+v+'#'+n.id+'#'+e.id,'仅标记对本条笔记的影响，不会向对方发送消息。','tight')
+    }
+   }
+  }
+  action(t,'移除笔记','移除社区#'+n.id,'删除本地摘录并排除相同讨论与重复正文。不会更改原帖。','tight')
+ }
+}
+function laboratory(){
+ const x=d.community;
+ if(!x?.lab||!x?.meyo){note(card(page,'实验与方法'),'社区模块暂不可用。');card(page,'技能候选');return}
+ experiments(x);
+ const y=x.meyo,a=card(page,'觅游 · 公开经验'),w=div(a,'row');
+ tag(w,y.enabled?x.status:'觅游暂停');
+ action(w,y.enabled?'暂停觅游':'开启觅游',y.enabled?'暂停觅游':'开启觅游',
+   y.enabled?'停止后续觅游读取，保留笔记和技能候选。':'随每日成长任务浏览公开帖子与技能目录。不会注册、下载或安装。');
+ note(a,'按天筛选 1 条经验、2 个技能版本。内容来自第三方，尚未独立验证。');
+ const b=card(page,'技能候选 · 仅查看元数据');
+ note(b,'精选标记不代表安全。涉及脚本、写入或外部服务的条目仅供静态审阅。');
+ for(const [kind,parent] of [['经验',a],['技能',b]]){
+  const rows=y.cards.filter(r=>r.kind===kind);
+  if(!rows.length)note(parent,'暂无条目');
+  for(let [i,r] of rows.entries()){
+   const t=el(parent,'details',undefined,'item');t.open=i===0;
+   el(t,'summary','#'+r.id+'　'+r.title+'　'+r.version);
+   note(t,r.day+' · '+r.source);el(t,'p',r.summary);tag(t,r.review);note(t,r.url);
+   action(t,'移除并排除','移除觅游#'+r.id,'删除该条目所有已收录版本，不再重复收录。','tight')
+  }
+ }
+ const c=card(page,'觅游 · 近七天');
+ for(const r of y.runs)note(c,r.day+'　'+r.kind+'　'+r.status)
+ if(!y.runs.length)note(c,'尚未运行')
+}
+function experiments(x){
+ const a=card(page,'实验与方法'),s=x.lab;
+ if(!s){note(a,'暂无实验');return}
+ tag(a,'来源提示 · '+s.mode+(s.until?' 至 '+stamp(s.until):''));
+ note(a,'仅标注可能同源的公开摘录，不删除笔记。暂停社区时停止应用。');
+ let w=div(a,'wrap');
+ if(s.active){
+  action(w,'复现实验','复现实验');
+  if(s.mode==='试用')action(w,'保留','保留来源提示','在社区笔记中持续显示可能同源的标记。');
+  else if(s.mode!=='保留')action(w,'试用七天','试用来源提示','仅在社区观察页标记相似材料，七天后自动到期。')
+ }
+ if(['试用','保留'].includes(s.mode))action(w,'撤回','撤回来源提示','立即停用来源标记，保留实验记录。');
+ else action(w,'拒绝','拒绝来源提示','只保留实验记录。');
+ for(const r of s.reports){
+  const t=div(a,'item');el(t,'h3',r.title+' · '+r.version+(r.source?' · 笔记 #'+r.source:''));
+  el(t,'p',r.summary);
+  if(r.test)note(t,'留出组待复核　'+r.test.errors.map(e=>'样本 '+e.case+' '+e.kind).join('、'));
+  if(r.source)note(t,'用「复盘草稿#'+r.source+'」查看可公开的实验摘要。')
+ }
+ if(s.history.length)note(a,'近期调整　'+s.history.map(h=>stamp(h.at)+' '+h.mode).join(' · '));
+}
+function memories(){
+ const m=d.memory;
+ if(!m){note(card(page,'记忆与人脉'),'记忆插件数据暂不可用。');return}
+ const cands=card(page,'待确认候选 · 夜间巩固');
+ if(!m.candidates.length)note(cands,'当前没有待确认的候选记忆。');
+ for(const c of m.candidates){
+  const t=div(cands,'item');
+  tag(t,'#'+c.id+' '+c.kind+' · '+c.date);el(t,'h3',c.title);el(t,'p',c.body);
+  const w=div(t,'wrap');
+  action(w,'确认加入','记忆·确认候选#'+c.id,'确认后该条将正式进入长期记忆并参与检索。','tight solid');
+  action(w,'忽略','记忆·忽略候选#'+c.id,'将直接移除该候选条目。','tight danger');
+ }
+ const ents=card(page,'实体与人脉档案（人物 / 项目 / 组织 / 地点）');
+ note(ents,'本地离线检索：FTS5 + 实体别名触发'+(m.vec?' + ONNX 语义向量已就绪':'（纯文本模式）'));
+ if(!m.entities.length)note(ents,'尚未建档。可在对话发送「建档：人物=名字（别名：昵称；关系：朋友）」。');
+ for(const e of m.entities){
+  const t=div(ents,'item');
+  tag(t,'#'+e.id+' '+e.kind+(e.relation?' · '+e.relation:''));
+  el(t,'h3',e.name+(e.qualifier?'（'+e.qualifier+'）':''));
+  note(t,'别名：'+(e.aliases.join('、')||'无')+'　·　关联有效记忆 '+e.count+' 条');
+  action(t,'忘掉实体','记忆·忘掉实体#'+e.id,'将停止召回该实体及名下关联记忆，恢复旧备份也不再复活。','tight danger');
+ }
+ const notes=card(page,'当前范围生效记忆');
+ if(!m.notes.length)note(notes,'当前范围暂无生效记忆。');
+ for(const n of m.notes){
+  const t=div(notes,'item');
+  tag(t,'#'+n.id+' '+n.kind+' · '+n.date+' · 命中 '+n.hits+' 次'+(n.version>1?' · v'+n.version:''));
+  el(t,'h3',n.title);el(t,'p',n.body);
+  action(t,'忘掉','记忆·忘掉#'+n.id,'停止召回本条记忆及历史版本，并记录于独立撤回账本。','tight danger');
+ }
+ const eps=card(page,'近期情景摘要');
+ if(!m.episodes.length)note(eps,'暂无夜间情景索引。');
+ for(const ep of m.episodes){
+  const t=div(eps,'item');tag(t,ep.day);el(t,'h3',ep.topics);el(t,'p',ep.summary);
+ }
+}
+function render(){
+ page.replaceChildren();
+ for(const b of document.querySelectorAll('nav button')){
+  b.classList.toggle('active',b.dataset.route===tab);
+  if(b.dataset.route===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
+ }
+ const [title,draw,,,kind,local]=routes[tab];
+ $('h1').textContent=title;
+ $('#stamp').textContent=d.time+'　/　'+(local?(d.character?.scope||scope):'全局');
+ $('#status').textContent=d.paused?'成长已暂停':d.readLocal&&d.reflectLocal?'本地成长':'成长运行中';
+ if(kind==='portrait')$('#status').textContent=!d.portrait?'暂不可用':d.portrait.master||d.portrait.paused?'画像已暂停':'画像已开启';
+ if(kind==='memory')$('#status').textContent=!d.memory?'暂不可用':d.memory.vec?'ONNX 混合检索就绪':'纯文本检索';
+ if(kind==='community')$('#status').textContent=d.community?.status||'暂不可用';
+ if(kind==='contact')$('#status').textContent=d.contact?modes[d.contact.mode]:contactProblem();
+ if(back&&back.scope===scope)btn(div(page,'wrap returnBar'),'← 返回'+routes[back.route][0],()=>{
+  const prior=back;back=prior.parent;go(prior.route,true);
+  for(const id of prior.expanded){
+   const node=document.getElementById(id);if(node?.tagName==='DETAILS')node.open=true
+  }
+  scrollTo(0,prior.y);document.getElementById(prior.origin||'')?.focus({preventScroll:true})
+ },'tight');
+ draw()
+}
+function smokeTest(){
+ for(const key of [...Object.keys(routes).filter(k=>k!=='home'),'home']){
+  document.querySelector('nav button[data-route="'+key+'"]').click();
+  if(tab!==key||!page.childElementCount||document.body.scrollWidth>innerWidth)return false;
+  if(key==='laboratory'&&d.community?.meyo){
+   const b=Array.from(page.querySelectorAll('button')).find(n=>n.textContent.endsWith('觅游'));
+   if(!b)return false;b.click();if(!dialog.open)return false;$('#cancel').click()
+  }
+  if(key==='controls'||(key==='preferences'&&d.contact)||(key==='portrait'&&d.portrait)||(key==='community'&&d.community)){
+   page.querySelector('button').click();if(!dialog.open)return false;
+   $('#cancel').click();if(dialog.open)return false
+  }
+ }
+ return true
+}
+send()
+</script>
+</html>

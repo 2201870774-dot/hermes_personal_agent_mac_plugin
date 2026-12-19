@@ -1,0 +1,49 @@
+services:
+  snowluma:
+    image: docker.m.daocloud.io/motricseven7/snowluma:v2.4.2
+    platform: linux/arm64
+    pull_policy: never
+    container_name: snowluma
+    restart: unless-stopped
+    shm_size: "1g"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 1048576
+    # The bundled native hook injects into the sibling QQ process via ptrace /
+    # process_vm_*; the Colima guest has yama.ptrace_scope=1, so this capability
+    # is required. This is not privileged mode.
+    cap_add:
+      - SYS_PTRACE
+    # Keep Docker's default seccomp profile (no seccomp=unconfined).
+    environment:
+      TZ: Asia/Shanghai
+      SNOWLUMA_WEBUI_HOST: "0.0.0.0"
+      SNOWLUMA_WEBUI_PORT: "5099"
+      SNOWLUMA_ONEBOT_HOST: "0.0.0.0"
+      SNOWLUMA_QQ_FLAGS: "--disable-gpu --disable-software-rasterizer --disable-gpu-compositing"
+      # Not set here on purpose:
+      # - SNOWLUMA_WEBUI_BOOTSTRAP_PASSWORD (would put a credential in this file)
+      # - VNC_PASSWD (generated on first start)
+      # - SNOWLUMA_ACCEPT_EULA / SNOWLUMA_ACCEPT_PRIVACY (operator/UI consent)
+    ports:
+      # All published ports are loopback-only on the host.
+      - "127.0.0.1:5099:5099"  # WebUI
+      - "127.0.0.1:6081:6081"  # noVNC remote desktop
+      # 3000/3001 (OneBot HTTP/WS) are intentionally NOT published in this phase.
+      # 5900/tcp (raw VNC) is intentionally NOT published; noVNC reaches it in-container.
+    volumes:
+      - type: bind
+        source: ./persist/data
+        target: /app/data
+      - type: bind
+        source: ./persist/config
+        target: /app/.config
+      - type: bind
+        source: ./persist/local-share
+        target: /app/.local/share
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,321 @@
+{
+  "audit": [],
+  "books": [],
+  "community": {
+    "enabled": false,
+    "lab": {
+      "active": false,
+      "history": [],
+      "mode": "未采纳",
+      "notice": "",
+      "reports": [],
+      "until": 0
+    },
+    "meyo": {
+      "cards": [],
+      "enabled": false,
+      "notice": "",
+      "runs": []
+    },
+    "notes": [],
+    "notice": "",
+    "runs": [],
+    "status": "未开启",
+    "weekly": "近七天 · Agents Chat 留存 0 条，觅游经验 0 条，技能候选 0 个。已核实发布 0 条，待核对 0 条。本人标记支持或质疑的直接回复 0 条。新增本地实验 0 项。社区流程未调用模型。"
+  },
+  "contact": {
+    "checks": [],
+    "counts": [
+      0,
+      0
+    ],
+    "deadline": false,
+    "extras": [
+      {
+        "label": "阅读分享",
+        "no": "关闭阅读分享",
+        "on": true,
+        "yes": "恢复阅读分享"
+      },
+      {
+        "label": "观点交流",
+        "no": "关闭观点交流",
+        "on": true,
+        "yes": "恢复观点交流"
+      },
+      {
+        "label": "共同经历回顾",
+        "no": "关闭共同经历回顾",
+        "on": false,
+        "yes": "恢复共同经历回顾"
+      },
+      {
+        "label": "联系偏好学习",
+        "no": "关闭联系偏好学习",
+        "on": true,
+        "yes": "恢复联系偏好学习"
+      }
+    ],
+    "focus": [],
+    "history": [],
+    "jobs": null,
+    "mode": "preview",
+    "muted": false,
+    "notice": "",
+    "preferences": {
+      "avoid": [],
+      "like": [],
+      "low": false,
+      "slots": []
+    },
+    "profile": "日常搭档",
+    "profiles": [
+      "日常搭档",
+      "专注工作",
+      "自然陪伴",
+      "安静模式"
+    ],
+    "quiet": false,
+    "radar": "事务关联已关闭，上次检查 尚无。\nApple 日历 待查\nOutlook 日历 待查\n合并后 0 项，跟踪 0 个项目。",
+    "regular": true,
+    "sharing": null,
+    "summary": "主动联系本机预演中，到 12月16日 12:00 自动停止预演。上次查收 尚无。\n邮件关，问候开，未选兴趣话题。\n预演 0 条，接口成功 0 条，待核对 0 条，被拒或未发 0 条。\n自动关注开，智能文案开，标准频率。",
+    "switches": [
+      {
+        "label": "邮件提醒",
+        "no": "关闭邮件提醒",
+        "on": false,
+        "yes": "恢复邮件提醒"
+      },
+      {
+        "label": "事务关联",
+        "no": "关闭事务关联",
+        "on": false,
+        "yes": "恢复事务关联"
+      },
+      {
+        "label": "Apple 日历",
+        "no": "关闭Apple日历",
+        "on": true,
+        "yes": "恢复Apple日历"
+      },
+      {
+        "label": "Outlook 日历",
+        "no": "关闭Outlook日历",
+        "on": true,
+        "yes": "恢复Outlook日历"
+      },
+      {
+        "label": "问候与跟进总开关",
+        "no": "关闭问候",
+        "on": true,
+        "yes": "恢复问候"
+      },
+      {
+        "label": "日常问候与兴趣闲聊",
+        "no": "关闭日常问候",
+        "on": true,
+        "yes": "恢复日常问候"
+      },
+      {
+        "label": "对话跟进",
+        "no": "关闭对话跟进",
+        "on": true,
+        "yes": "恢复对话跟进"
+      },
+      {
+        "label": "自动提取新关注",
+        "no": "关闭自动关注",
+        "on": true,
+        "yes": "恢复自动关注"
+      },
+      {
+        "label": "Flash 智能文案",
+        "no": "关闭智能文案",
+        "on": true,
+        "yes": "恢复智能文案"
+      },
+      {
+        "label": "标准频率",
+        "no": "少主动一点",
+        "on": true,
+        "yes": "恢复联系频率"
+      }
+    ],
+    "topics": {
+      "散步": false,
+      "电影": false,
+      "读书": false,
+      "音乐": false
+    },
+    "verified": false
+  },
+  "evidence": [],
+  "goals": [],
+  "interests": [],
+  "journal": [],
+  "modules": {
+    "偏好试调": true,
+    "情绪记录": true,
+    "每周校准": true,
+    "每日反思": true,
+    "自主目标": true,
+    "自主阅读": true
+  },
+  "mood": [
+    [
+      55,
+      75,
+      95,
+      80
+    ],
+    [
+      55,
+      75,
+      95,
+      80
+    ],
+    [
+      55,
+      75,
+      95,
+      80
+    ],
+    [
+      55,
+      75,
+      95,
+      80
+    ],
+    [
+      55,
+      75,
+      95,
+      80
+    ]
+  ],
+  "notice": "",
+  "paused": false,
+  "portrait": {
+    "groups": [],
+    "local": false,
+    "master": false,
+    "notes": [],
+    "paused": false,
+    "reflectLocal": false,
+    "reviewPaused": false,
+    "topics": [
+      "数学",
+      "物理",
+      "化学",
+      "生物",
+      "天文",
+      "航天",
+      "工程",
+      "编程",
+      "人工智能",
+      "机器人",
+      "能源",
+      "材料",
+      "教育",
+      "历史",
+      "考古",
+      "哲学",
+      "文学",
+      "艺术",
+      "音乐",
+      "电影",
+      "阅读",
+      "散步",
+      "写作",
+      "英语",
+      "Python",
+      "数据分析"
+    ],
+    "trials": [],
+    "values": {
+      "兴趣": [
+        "感兴趣",
+        "不感兴趣"
+      ],
+      "学习": [
+        "入门",
+        "进阶",
+        "熟练"
+      ],
+      "目标": [
+        "了解",
+        "系统学习",
+        "实践",
+        "完成"
+      ]
+    }
+  },
+  "readLocal": false,
+  "reflectLocal": false,
+  "signals": [],
+  "style": null,
+  "time": "2026.12.15  12:00",
+  "trials": [],
+  "usage": {
+    "cost": "暂无已知用量",
+    "items": [
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "QQ 归档",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "反思",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "阅读",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "观点",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "校准",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Astra",
+        "name": "复核",
+        "ok": 0,
+        "outputs": 0
+      },
+      {
+        "count": 0,
+        "inputs": 0,
+        "model": "Flash",
+        "name": "画像",
+        "ok": 0,
+        "outputs": 0
+      }
+    ]
+  }
+}

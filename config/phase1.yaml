@@ -1,0 +1,23 @@
+# 仅用于第一阶段，列表按 deploy.py 的规则合并。
+model:
+  provider: deepseek
+  default: deepseek-flash
+  context_length: 1000000
+fallback_providers: []
+plugins:
+  enabled: [deepseek-astra]
+  entries:
+    deepseek-astra:
+      llm:
+        allow_provider_override: true
+        allowed_providers: [openai-codex]
+        allow_model_override: true
+        allowed_models: [gpt-6.3-astra]
+agent:
+  disabled_toolsets: [delegation]
+display:
+  platforms:
+    qqbot:
+      tool_progress: "off"
+      show_reasoning: false
+      interim_assistant_messages: false

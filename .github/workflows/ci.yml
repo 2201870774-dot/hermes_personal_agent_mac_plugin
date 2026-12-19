@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-build:
+    name: Dashboard 2.0 Web Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Verify single-file offline bundle
+        run: test -s dist/index.html
+
+  python-offline-tests:
+    name: Python Offline Unit Tests & Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install pyyaml httpx
+      - name: Byte-compile Python sources
+        run: python -m compileall -q plugins scripts shared dashboard/bridge.py integrations/onebot
+      - name: Run standalone unit tests (excluding Hermes-gateway-dependent test_qq_delivery)
+        env:
+          PYTHONPATH: ${{ github.workspace }}/scripts:${{ github.workspace }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python -c '
+          import sys, unittest
+          suite = unittest.defaultTestLoader.discover("tests", pattern="test_*.py")
+          filtered = unittest.TestSuite()
+          for group in suite:
+              for test in group:
+                  if "test_qq_delivery" not in str(test):
+                      filtered.addTest(test)
+          res = unittest.TextTestRunner(verbosity=2).run(filtered)
+          sys.exit(0 if res.wasSuccessful() else 1)
+          '
+
+  privacy-hygiene:
+    name: Privacy & Path Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan for hardcoded user paths and secret literals
+        run: python scripts/check_privacy.py
