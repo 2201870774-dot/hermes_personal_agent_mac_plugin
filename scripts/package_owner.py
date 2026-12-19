@@ -19,7 +19,11 @@ def package(check=True):
         if check:
             raise ValueError("Router wire parser differs from shared policy")
         write(router, header + existing + gate)
-    for module, targets in (("owner", NAMES), ("tone", ("partner-style","peliane-growth"))):
+    for module, targets in (
+        ("owner", NAMES),
+        ("tone", ("partner-style", "peliane-growth")),
+        ("llm", ("peliane-contact", "peliane-growth")),
+    ):
         data = (ROOT/"shared"/(module+".py")).read_bytes()
         for name in targets:
             dest = PLUGINS/name/("_"+module+".py")

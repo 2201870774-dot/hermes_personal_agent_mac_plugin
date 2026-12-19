@@ -9,8 +9,9 @@ import threading
 import time
 from dataclasses import dataclass
 
-FRONT = "deepseek-flash"
-EXPERT = "gpt-6.3-astra"
+FRONT = os.environ.get("PELIANE_FRONT_MODEL", "deepseek-flash").strip() or "deepseek-flash"
+EXPERT = os.environ.get("PELIANE_EXPERT_MODEL", "gpt-6.3-astra").strip() or "gpt-6.3-astra"
+EXPERT_PROVIDER = os.environ.get("PELIANE_EXPERT_PROVIDER", "openai-codex").strip() or "openai-codex"
 TOOL = "astra_consult"
 LIMIT = 12000
 SCHEMA = {
@@ -256,10 +257,10 @@ def bind(tool_name, next_call, session_id="", turn_id="", **kw):
 
 def expert(task):
     response = _llm.complete(
-        model=EXPERT, provider="openai-codex", timeout=150, purpose="technical-consultation",
+        model=EXPERT, provider=EXPERT_PROVIDER, timeout=150, purpose="technical-consultation",
         messages=[{"role": "system", "content": EXPERT_PROMPT},
                   {"role": "user", "content": task}])
-    if response.provider != "openai-codex" or response.model != EXPERT or not response.text.strip():
+    if response.provider != EXPERT_PROVIDER or response.model != EXPERT or not response.text.strip():
         raise ValueError("Invalid expert response")
     return response.text.strip()
 
@@ -325,7 +326,15 @@ def finish(session_id, turn_id, model, **kw):
 
 
 def register(ctx):
-    global _llm, _post
+    global _llm, _post, FRONT, EXPERT, EXPERT_PROVIDER
+    cfg = getattr(ctx, "settings", None) or getattr(ctx, "config", None) or {}
+    if isinstance(cfg, dict):
+        if cfg.get("front_model"):
+            FRONT = str(cfg["front_model"]).strip()
+        if cfg.get("expert_model"):
+            EXPERT = str(cfg["expert_model"]).strip()
+        if cfg.get("expert_provider"):
+            EXPERT_PROVIDER = str(cfg["expert_provider"]).strip()
     _post = ctx.post_message
     ctx.register_tool(name=UPDATE, toolset="astra_expert", schema=UPDATE_SCHEMA, handler=progress)
     _llm = ctx.llm

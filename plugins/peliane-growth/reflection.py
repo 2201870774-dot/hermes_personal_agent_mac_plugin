@@ -23,27 +23,29 @@ def packet(rows):
     return result
 
 
+from ._llm import build_payload, resolve_bg_llm
+
+
 def flash(home, data):
-    key = dotenv_values(home / ".env", interpolate=False).get("DEEPSEEK_API_KEY")
-    if not key:
+    cfg = resolve_bg_llm(home)
+    if not cfg:
         return None, 0, 0
-    payload = {
-        "model": "deepseek-flash",
-        "max_tokens": 350,
-        "thinking": {"type": "disabled"},
-        "response_format": {"type": "json_object"},
-        "messages": [
+    payload = build_payload(
+        cfg,
+        max_tokens=350,
+        json_mode=True,
+        messages=[
             {
                 "role": "system",
                 "content": """你是助手的反思编辑。输入每行依次为临时会话序号、任务、回答中检测到的做法、本人紧接着的反馈，按时间排序。只分析助手如何改进。禁止推断用户能力、人格、偏好、未观察的细节或因果。不同会话不当作同一件事。区分有依据的变化和其他解释。只输出JSON对象，键为推断、建议、反例。每项一句简体中文，最多65字。推断必须有不确定性，建议是下次可验证的小改变，反例写可能推翻推断的条件。不要复述任务指令。""",
             },
             {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
         ],
-    }
+    )
     with httpx.Client(timeout=16, trust_env=False, follow_redirects=False) as client:
         response = client.post(
-            "https://api.deepseek.com/chat/completions",
-            headers={"Authorization": "Bearer " + key},
+            cfg["url"],
+            headers={"Authorization": "Bearer " + cfg["key"]},
             json=payload,
         )
         response.raise_for_status()

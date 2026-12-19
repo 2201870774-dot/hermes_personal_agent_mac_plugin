@@ -133,6 +133,12 @@ final class BridgeDaemon {
         let outPipe = Pipe()
         p.executableURL = BridgeDaemon.resolvePythonURL()
         p.arguments = ["-IB", scriptPath, "--daemon"]
+        var env = ProcessInfo.processInfo.environment
+        let homeDir = NSHomeDirectory()
+        let extraPath = "\(homeDir)/.local/bin:/opt/homebrew/bin:/usr/local/bin:\(homeDir)/.hermes/venv/bin"
+        let currentPath = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["PATH"] = "\(extraPath):\(currentPath)"
+        p.environment = env
         p.standardInput = inPipe
         p.standardOutput = outPipe
         p.standardError = FileHandle.nullDevice

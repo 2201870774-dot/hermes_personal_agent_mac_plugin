@@ -81,24 +81,26 @@ def binding(home, db):
         return False
 
 
+from ._llm import build_payload, resolve_bg_llm
+
+
 def flash(home, prompt, packet):
-    key = dotenv_values(home / ".env", interpolate=False).get("DEEPSEEK_API_KEY")
-    if not key:
+    cfg = resolve_bg_llm(home)
+    if not cfg:
         raise ValueError("Missing key")
     with httpx.Client(timeout=18, trust_env=False, follow_redirects=False) as client:
         res = client.post(
-            "https://api.deepseek.com/chat/completions",
-            headers={"Authorization": "Bearer " + key},
-            json={
-                "model": "deepseek-flash",
-                "thinking": {"type": "disabled"},
-                "max_tokens": 480,
-                "response_format": {"type": "json_object"},
-                "messages": [
+            cfg["url"],
+            headers={"Authorization": "Bearer " + cfg["key"]},
+            json=build_payload(
+                cfg,
+                max_tokens=480,
+                json_mode=True,
+                messages=[
                     {"role": "system", "content": prompt},
                     {"role": "user", "content": json.dumps(packet, ensure_ascii=False)},
                 ],
-            },
+            ),
         )
         res.raise_for_status()
         data = res.json()

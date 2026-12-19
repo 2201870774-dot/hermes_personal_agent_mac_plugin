@@ -20,7 +20,7 @@ if [[ -f web/package.json ]]; then
 else
     cp index.html "$app/Contents/Resources/index.html"
 fi
-cp bridge.py ../config/character.json "$app/Contents/Resources"
+cp bridge.py installer.py ../config/character.json "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>

@@ -150,13 +150,16 @@ def consume(db,label,ts):
 GREETINGS = {"早安", "晚上好", "午后"}
 
 
+from ._llm import build_payload, resolve_bg_llm
+
+
 def draft(home,label,period):
     # No chat excerpts, private profile or arbitrary input. The only variable fields are enums.
     if label not in set(RULES)|GREETINGS or period not in ("早晨","白天","晚上"):
         raise ValueError("topic")
     kind=RULES[label][0] if label in RULES else "问候"
-    key=dotenv_values(home/".env",interpolate=False).get("DEEPSEEK_API_KEY")
-    if not key:
+    cfg=resolve_bg_llm(home)
+    if not cfg:
         raise ValueError("provider")
     system=("你是 Péliane，一位博学、体贴、有主见的长期搭档。写一条自然中文私聊，像熟悉的人随手发来的消息。"
           "仅按给定主题写一两句，最多六十字。可以偶尔俏皮，不说教，不索要回复，不自我介绍。"
@@ -164,10 +167,10 @@ def draft(home,label,period):
           "你只知道主题，不知道用户有无课件、例题、行程或材料。不能说“那页”“那份”“你提过”等暗示已有具体信息的话。不虚构自己做过的事。不写时间数字、隐私、网址、引号、标题或行动承诺。只输出文案。")
     system += "像熟悉的搭档那样说话。标点、停顿和 emoji 由你根据意思和语气决定。不猜天气和作息。"
     with httpx.Client(timeout=9,trust_env=False,follow_redirects=False) as client:
-        result=client.post("https://api.deepseek.com/chat/completions",
-            headers={"Authorization":"Bearer "+key},
-            json={"model":"deepseek-flash","max_tokens":140,"thinking":{"type":"disabled"},
-                  "messages":[{"role":"system","content":system},{"role":"user","content":period+"，"+kind+"，"+label}]})
+        result=client.post(cfg["url"],
+            headers={"Authorization":"Bearer "+cfg["key"]},
+            json=build_payload(cfg,max_tokens=140,json_mode=False,
+                  messages=[{"role":"system","content":system},{"role":"user","content":period+"，"+kind+"，"+label}]))
         result.raise_for_status()
         return result.json()["choices"][0]["message"]["content"].strip()
 

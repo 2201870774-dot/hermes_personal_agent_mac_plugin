@@ -15,11 +15,23 @@ import urllib.error
 import urllib.request
 
 SHANGHAI_TZ = timezone(timedelta(hours=8))
+_BRIDGE_DIR = Path(__file__).resolve().parent
+if str(_BRIDGE_DIR) not in sys.path:
+    sys.path.insert(0, str(_BRIDGE_DIR))
+try:
+    import installer as _installer
+except Exception:
+    _installer = None
+
 HERMES_PAYLOAD = Path(os.environ.get(
     "HERMES_APP_PAYLOAD",
     "/Applications/Hermes Agent.app/Contents/Resources/agent-payload",
 )).expanduser()
-HERMES_BIN = Path(os.environ.get("HERMES_BIN", str(HERMES_PAYLOAD / "bin/hermes"))).expanduser()
+HERMES_BIN = (
+    _installer.detect_hermes_bin()
+    if _installer is not None
+    else Path(os.environ.get("HERMES_BIN", str(HERMES_PAYLOAD / "bin/hermes"))).expanduser()
+)
 DESKTOP_TOOLSETS = os.environ.get(
     "PELIANE_DESKTOP_TOOLSETS",
     "web,vision,tts,file,cronjob,clarify,todo,skills,image_gen",
@@ -909,9 +921,10 @@ def save_desktop_chat_history(home, day_str, messages):
     os.replace(tmp, path)
 
 
-def _invoke_hermes_desktop_turn(text, session_name, scope_label="", hermes_bin=HERMES_BIN):
+def _invoke_hermes_desktop_turn(text, session_name, scope_label="", hermes_bin=None, hermes_home=None):
+    resolved_bin = hermes_bin or (_installer.detect_hermes_bin() if _installer is not None else HERMES_BIN)
     cmd = [
-        str(hermes_bin),
+        str(resolved_bin),
         "chat",
         "--query-file", "-",
         "--oneshot",
@@ -928,11 +941,15 @@ def _invoke_hermes_desktop_turn(text, session_name, scope_label="", hermes_bin=H
             cmd.extend(["--in", scope_label])
         elif not text.startswith("【"):
             wire_text = f"【{scope_label}】{text}"
+    sub_env = os.environ.copy()
+    if hermes_home is not None:
+        sub_env["HERMES_HOME"] = str(hermes_home)
     proc = subprocess.run(
         cmd,
         input=wire_text.encode("utf-8"),
         capture_output=True,
         timeout=65,
+        env=sub_env,
         check=False,
     )
     chunks = []
@@ -972,9 +989,12 @@ def handle_chat_request(home, req, now=None, runner=None):
         scope_label = str(req.get("scope") or "个人").strip()
         session_name = f"peliane-desktop-{day_str}"
         messages.append({"role": "user", "text": text, "at": int(now)})
-        fn = runner if runner is not None else _invoke_hermes_desktop_turn
         try:
-            raw_reply = fn(text, session_name, scope_label)
+            raw_reply = (
+                runner(text, session_name, scope_label)
+                if runner is not None
+                else _invoke_hermes_desktop_turn(text, session_name, scope_label, hermes_home=home)
+            )
             bubbles = apply_qq_presentation_rules(home, raw_reply, context_hint=text)
         except Exception:
             bubbles = ["刚刚连接本地会话没响应过来，稍后再发一次试试。"]
@@ -995,10 +1015,23 @@ def handle_chat_request(home, req, now=None, runner=None):
     raise ValueError("unknown chat type")
 
 
+def _try_load_growth_plugin(home):
+    scripts_dir = str(home / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    if not (home / "scripts/peliane_learn.py").is_file() or not (home / "plugins/peliane-growth/__init__.py").is_file():
+        return None
+    try:
+        from peliane_learn import load
+        return load(home / "plugins/peliane-growth")
+    except Exception:
+        return None
+
+
 def serve_daemon(home, plugin):
     """Persistent NDJSON-over-stdio loop (zero open TCP ports, eliminates Python cold-start)."""
     while True:
-        raw = sys.stdin.buffer.readline(8193)
+        raw = sys.stdin.buffer.readline(65536)
         if not raw:
             break
         line = raw.strip()
@@ -1008,29 +1041,47 @@ def serve_daemon(home, plugin):
             req = json.loads(line)
             if not isinstance(req, dict):
                 raise ValueError("request must be an object")
-            if req.get("type") in ("chat_send", "chat_history"):
+            rtype = req.get("type")
+            if rtype == "install_status":
+                resp = {"type": "install_status", **(_installer.install_status(home) if _installer else {"needs_install": False})}
+            elif rtype == "install_apply":
+                if _installer is None:
+                    resp = {"type": "install_applied", "ok": False, "error": "installer_unavailable"}
+                else:
+                    res = _installer.install_apply(req)
+                    if res.get("ok") and res.get("home"):
+                        home = Path(res["home"]).expanduser()
+                        plugin = _try_load_growth_plugin(home)
+                    resp = {"type": "install_applied", **res}
+            elif plugin is None:
+                resp = {
+                    "type": "needs_setup",
+                    "needs_install": True,
+                    "install": _installer.install_status(home) if _installer else None,
+                }
+            elif rtype in ("chat_send", "chat_history"):
                 resp = handle_chat_request(home, req)
-            elif req.get("type") == "user_profile_save":
+            elif rtype == "user_profile_save":
                 payload = json.loads(req.get("profile_json") or "{}")
                 saved = plugin.profile_card.save(home, payload, updated_by="user")
                 resp = {"type": "user_profile_saved", "user_profile": saved, "notice": "用户资料卡已保存。"}
-            elif req.get("type") == "agent_profile_save":
+            elif rtype == "agent_profile_save":
                 payload = json.loads(req.get("profile_json") or "{}")
                 saved = plugin.agent_profile.save(home, payload, updated_by="user")
                 resp = {"type": "agent_profile_saved", "agent_profile": saved, "notice": "角色档案与表达状态已保存。"}
-            elif req.get("type") == "agent_profile_reset":
+            elif rtype == "agent_profile_reset":
                 saved = plugin.agent_profile.reset_metrics(home)
                 resp = {"type": "agent_profile_saved", "agent_profile": saved, "notice": "12 维表达状态已复位至默认基线。"}
-            elif req.get("type") == "agent_soul_ack":
+            elif rtype == "agent_soul_ack":
                 saved = plugin.agent_profile.ack_soul(home)
                 resp = {"type": "agent_profile_saved", "agent_profile": saved, "notice": "已核对并同步 SOUL.md 内核指纹。"}
-            elif req.get("type") == "avatar_load":
+            elif rtype == "avatar_load":
                 resp = load_avatar_vrm(home, req.get("name", ""))
-            elif req.get("type") == "vrma_load":
+            elif rtype == "vrma_load":
                 resp = load_avatar_vrma(home, req.get("name", ""))
-            elif req.get("type") == "avatar_reveal_dir":
+            elif rtype == "avatar_reveal_dir":
                 resp = reveal_avatar_dir(home)
-            elif req.get("type") == "pet_poll":
+            elif rtype == "pet_poll":
                 now_ts = time.time()
                 snap = respond(home, plugin, {"scope": "个人", "action": "", "section": "all_v2"})
                 whisper = pet_whisper_snapshot(home, snap.get("contact"), snap.get("agent_profile"), now_ts)
@@ -1040,11 +1091,11 @@ def serve_daemon(home, plugin):
                     "whisper": whisper,
                     "quiet": bool((snap.get("contact") or {}).get("quiet") or (snap.get("contact") or {}).get("muted")),
                 }
-            elif req.get("type") == "pet_whisper_dismiss":
+            elif rtype == "pet_whisper_dismiss":
                 resp = dismiss_pet_whisper(home, req.get("id", ""))
-            elif req.get("type") == "tts_speak":
+            elif rtype == "tts_speak":
                 resp = handle_tts_speak(home, plugin, req)
-            elif req.get("type") == "pet_backchannel":
+            elif rtype == "pet_backchannel":
                 resp = handle_pet_backchannel(home, req)
             else:
                 resp = respond(home, plugin, req)
@@ -1057,13 +1108,16 @@ def serve_daemon(home, plugin):
 if __name__ == "__main__":
     os.umask(0o077)
     try:
-        home = Path(os.environ.get("HERMES_HOME", str(Path.home() / ".hermes"))).expanduser()
-        sys.path.insert(0, str(home / "scripts"))
-        from peliane_learn import load
-        plugin = load(home / "plugins/peliane-growth")
+        home = _installer.resolve_active_home() if _installer is not None else Path(
+            os.environ.get("HERMES_HOME", str(Path.home() / ".hermes"))
+        ).expanduser()
+        plugin = _try_load_growth_plugin(home)
         if "--daemon" in sys.argv[1:]:
             serve_daemon(home, plugin)
         else:
-            print(json.dumps(respond(home, plugin, json.loads(sys.stdin.buffer.read(4097)))))
+            if plugin is None:
+                print(json.dumps({"type": "needs_setup", "needs_install": True}))
+            else:
+                print(json.dumps(respond(home, plugin, json.loads(sys.stdin.buffer.read(4097)))))
     except Exception:
         sys.exit(1)

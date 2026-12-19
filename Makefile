@@ -1,4 +1,4 @@
-.PHONY: help test test-offline build-web build-app preview-app build-calendar sync-shared check-privacy clean
+.PHONY: help test test-offline build-web build-app preview-app build-calendar release sync-shared check-privacy clean
 
 SHELL := /bin/zsh
 export PATH := /opt/homebrew/bin:/usr/local/bin:$(PATH)
@@ -14,6 +14,7 @@ help:
 	@echo "  make build-app       Build macOS native Peliane Growth.app (set OUT=/path to override)"
 	@echo "  make preview-app     Build preview .app into /tmp/Peliane Growth Preview.app"
 	@echo "  make build-calendar  Build macOS EventKit read-only calendar helper"
+	@echo "  make release         Build self-contained Peliane Growth .app + drag-to-Applications .dmg"
 	@echo "  make sync-shared     Sync shared/owner.py and shared/tone.py into plugin packages"
 	@echo "  make check-privacy   Scan active files for leaked local user paths or secrets"
 	@echo "  make clean           Remove Python caches and macOS .DS_Store files"
@@ -36,6 +37,10 @@ preview-app:
 
 build-calendar:
 	@./calendar/build.sh
+
+release:
+	@chmod +x scripts/package_release.sh
+	@./scripts/package_release.sh $(VERSION)
 
 sync-shared:
 	@PYTHONPATH="$(PWD)/scripts:$(PWD)" $(PYTHON) -c 'from package_owner import package; package()'

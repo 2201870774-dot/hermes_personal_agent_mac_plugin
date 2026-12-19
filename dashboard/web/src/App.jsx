@@ -11,11 +11,13 @@ import {
   Sun,
   Moon,
   MessageSquare,
+  Download,
 } from 'lucide-react';
 import { decodeBase64Json, postBridge } from './bridge';
 import { scheduleBubbleReveal } from './utils/typingPacing';
 import { Badge, Button, ConfirmModal, DossierModal } from './components/ui';
 import DesktopChatPort from './components/DesktopChatPort';
+import InstallWizardModal from './components/InstallWizardModal';
 import HomeView from './views/HomeView';
 import MemoryView from './views/MemoryView';
 import CalendarView from './views/CalendarView';
@@ -43,6 +45,10 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [confirmState, setConfirmState] = useState(null);
   const [showDossier, setShowDossier] = useState(false);
+  const [installStatus, setInstallStatus] = useState(null);
+  const [showInstaller, setShowInstaller] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const [installResult, setInstallResult] = useState(null);
   const [chatCollapsed, setChatCollapsed] = useState(false);
   const [chatHighlight, setChatHighlight] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
@@ -188,6 +194,31 @@ export default function App() {
           showToast('请求未完成，请稍后重试。');
           return false;
         }
+        if (parsed.type === 'install_status') {
+          setInstallStatus(parsed);
+          if (parsed.needs_install || parsed.needs_upgrade) {
+            setShowInstaller(true);
+          }
+          return true;
+        }
+        if (parsed.type === 'needs_setup') {
+          setLoading(false);
+          if (parsed.install) setInstallStatus(parsed.install);
+          setShowInstaller(true);
+          return true;
+        }
+        if (parsed.type === 'install_applied') {
+          setInstalling(false);
+          setInstallResult(parsed);
+          if (parsed.ok) {
+            showToast(`Péliane v${parsed.version} 已安装至 ${parsed.home}`);
+            postBridge({ type: 'install_status' });
+            send('', '个人');
+          } else {
+            showToast(`安装失败：${parsed.error || '未知错误'}`);
+          }
+          return true;
+        }
         if (parsed.type === 'chat_reply' || parsed.type === 'chat_history') {
           setChatSending(false);
           cancelRevealRef.current?.();
@@ -266,6 +297,7 @@ export default function App() {
       return true;
     };
 
+    postBridge({ type: 'install_status' });
     send('', '个人');
   }, [send, showToast]);
 
@@ -292,14 +324,31 @@ export default function App() {
               </div>
               <div className="text-[11px] text-zinc-400">成长手记 2.0</div>
             </div>
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              title="切换明暗主题"
-              className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setInstallResult(null);
+                  postBridge({ type: 'install_status' });
+                  setShowInstaller(true);
+                }}
+                title="安装向导与实例/模型配置"
+                className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer relative"
+              >
+                <Download className="w-4 h-4" />
+                {(installStatus?.needs_install || installStatus?.needs_upgrade) && (
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                title="切换明暗主题"
+                className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <nav className="space-y-0.5">
@@ -465,6 +514,19 @@ export default function App() {
         onSave={saveAgentProfile}
         onAckSoul={ackAgentSoul}
         onClose={() => setShowDossier(false)}
+      />
+
+      <InstallWizardModal
+        open={showInstaller}
+        status={installStatus}
+        installing={installing}
+        result={installResult}
+        onApply={(payload) => {
+          setInstalling(true);
+          setInstallResult(null);
+          postBridge({ type: 'install_apply', ...payload });
+        }}
+        onClose={() => setShowInstaller(false)}
       />
     </div>
   );
