@@ -229,7 +229,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     let voiceRec = VoiceRecognizer()
     var bridge: BridgeDaemon!
     let smoke = CommandLine.arguments.contains("--smoke")
-    var busy = false
+    var pendingRequests = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         bridge = BridgeDaemon(scriptPath: Bundle.main.path(forResource: "bridge", ofType: "py")!)
@@ -449,14 +449,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             return
         }
 
-        guard !busy, let data = try? JSONSerialization.data(withJSONObject: req), data.count <= 8192 else { return }
+        guard pendingRequests < 16, let data = try? JSONSerialization.data(withJSONObject: req), data.count <= 8192 else { return }
         let targetWeb = msg.webView ?? self.web!
-        busy = true
+        pendingRequests += 1
         let timeout: Double = reqType == "chat_send" ? 75.0 : ((reqType == "avatar_load" || reqType == "tts_speak" || reqType == "pet_backchannel") ? 30.0 : 8.0)
         bridge.request(data, timeoutSeconds: timeout) { result in
             let payload = result.base64EncodedString()
             DispatchQueue.main.async {
-                self.busy = false
+                self.pendingRequests = max(0, self.pendingRequests - 1)
                 targetWeb.evaluateJavaScript("receive('\(payload)')") { value, error in
                     if self.smoke && targetWeb === self.web {
                         guard value as? Bool == true, error == nil else { exit(2) }

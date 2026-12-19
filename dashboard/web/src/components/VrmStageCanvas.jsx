@@ -18,6 +18,69 @@ function getMetric(metrics, key, fallback = 50) {
   return found ? Number(found.value) : fallback;
 }
 
+function computeFullBodyBounds(vrm) {
+  vrm.scene.updateMatrixWorld(true);
+  vrm.scene.traverse((obj) => {
+    if (obj.isSkinnedMesh) {
+      obj.frustumCulled = false;
+      if (obj.skeleton) {
+        obj.skeleton.update();
+        if (typeof obj.computeBoundingBox === 'function') {
+          obj.computeBoundingBox();
+        }
+      }
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(vrm.scene);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  // Cross-check against humanoid world bone positions to handle VRMs with un-baked root/Z-up transforms
+  const headNode = vrm.humanoid?.getNormalizedBoneNode('head');
+  if (headNode) {
+    const headPos = new THREE.Vector3();
+    headNode.getWorldPosition(headPos);
+
+    let footY = null;
+    for (const boneName of ['leftToes', 'rightToes', 'leftFoot', 'rightFoot']) {
+      const node = vrm.humanoid?.getNormalizedBoneNode(boneName);
+      if (!node) continue;
+      const pos = new THREE.Vector3();
+      node.getWorldPosition(pos);
+      footY = footY === null ? pos.y : Math.min(footY, pos.y);
+    }
+
+    const estMinY = footY !== null ? Math.max(0, footY - 0.08) : 0;
+    const boneSpan = Math.max(0.6, headPos.y - estMinY);
+    const estMaxY = headPos.y + Math.max(0.18, boneSpan * 0.18);
+    const estH = estMaxY - estMinY;
+
+    if (!Number.isFinite(size.y) || box.max.y < headPos.y + 0.08 || size.y < estH * 0.85) {
+      const hipsNode = vrm.humanoid?.getNormalizedBoneNode('hips');
+      const hipsPos = new THREE.Vector3();
+      if (hipsNode) hipsNode.getWorldPosition(hipsPos);
+      return {
+        minY: estMinY,
+        modelH: Math.max(0.8, estH),
+        centerX: hipsNode ? hipsPos.x : (Number.isFinite(center.x) ? center.x : 0),
+        centerY: (estMinY + estMaxY) * 0.5,
+        centerZ: hipsNode ? hipsPos.z : (Number.isFinite(center.z) ? center.z : 0),
+      };
+    }
+  }
+
+  return {
+    minY: Number.isFinite(box.min.y) ? box.min.y : 0,
+    modelH: Math.max(0.8, Number.isFinite(size.y) ? size.y : 1.5),
+    centerX: Number.isFinite(center.x) ? center.x : 0,
+    centerY: Number.isFinite(center.y) ? center.y : 0.75,
+    centerZ: Number.isFinite(center.z) ? center.z : 0,
+  };
+}
+
 function createContactShadow() {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -244,18 +307,14 @@ export default function VrmStageCanvas({
           if (rArm) rArm.rotation.z = -1.18;
           vrm.update(0.016);
 
-          // Full-body Box3 auto-framing with ~18% overscan margin
-          const box = new THREE.Box3().setFromObject(vrm.scene);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const modelH = Math.max(0.8, size.y);
+          // Full-body Box3 + humanoid-validated auto-framing with ~18% overscan margin
+          const bounds = computeFullBodyBounds(vrm);
+          const modelH = bounds.modelH;
           const fovRad = THREE.MathUtils.degToRad(camera.fov);
           baseDist = (modelH * 0.62) / Math.tan(fovRad / 2);
-          targetY = center.y + modelH * 0.02;
+          targetY = bounds.centerY + modelH * 0.02;
 
-          shadowMesh.position.set(center.x, box.min.y + 0.005, center.z);
+          shadowMesh.position.set(bounds.centerX, bounds.minY + 0.005, bounds.centerZ);
           const hips = vrm.humanoid?.getNormalizedBoneNode('hips');
           if (hips) hipsRest = hips.position.clone();
 

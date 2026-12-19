@@ -74,8 +74,23 @@ export default function PetModeView() {
 
   const requestNextTts = useCallback(() => {
     if (!voiceOnRef.current || ttsPlayingRef.current || ttsQueueRef.current.length === 0) return;
-    const nextText = ttsQueueRef.current.shift();
-    if (!nextText) return;
+    const nextItem = ttsQueueRef.current.shift();
+    if (!nextItem) return;
+    if (typeof nextItem === 'object' && nextItem.audio_b64) {
+      const seqSnap = ttsSeqRef.current;
+      ttsPlayingRef.current = true;
+      lipSyncPlayer.playBase64Wav(nextItem.audio_b64, () => {
+        if (ttsSeqRef.current !== seqSnap) return;
+        ttsPlayingRef.current = false;
+        requestNextTts();
+      });
+      return;
+    }
+    const nextText = typeof nextItem === 'string' ? nextItem.trim() : '';
+    if (!nextText || nextText === '（语音消息）') {
+      requestNextTts();
+      return;
+    }
     ttsPlayingRef.current = true;
     postBridge({ type: 'tts_speak', seq: String(ttsSeqRef.current), text: nextText });
   }, []);
@@ -214,11 +229,13 @@ export default function PetModeView() {
           window.clearTimeout(backchannelTimerRef.current);
           setSending(false);
           cancelRevealRef.current?.();
+          const mediaAudio = Array.isArray(parsed.media_audio_b64)
+            ? parsed.media_audio_b64.filter(Boolean)
+            : [];
           const useVoicePacing =
             parsed.type === 'chat_reply' &&
             voiceOnRef.current &&
-            Array.isArray(parsed.bubbles) &&
-            parsed.bubbles.length > 0;
+            ((Array.isArray(parsed.bubbles) && parsed.bubbles.length > 0) || mediaAudio.length > 0);
           if (parsed.type === 'chat_reply' && !useVoicePacing && Array.isArray(parsed.messages)) {
             cancelRevealRef.current = scheduleBubbleReveal({
               messages: parsed.messages,
@@ -235,7 +252,9 @@ export default function PetModeView() {
           if (useVoicePacing) {
             lipSyncPlayer.stop();
             setPokeBubble('');
-            ttsQueueRef.current = [...parsed.bubbles];
+            const textItems = (parsed.bubbles || []).filter((b) => b && b !== '（语音消息）');
+            const audioItems = mediaAudio.map((audio_b64) => ({ audio_b64 }));
+            ttsQueueRef.current = [...audioItems, ...textItems];
             ttsPlayingRef.current = false;
             ttsSeqRef.current += 1;
             requestNextTts();

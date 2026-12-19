@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -721,9 +722,79 @@ def synthesize_perlica_wav(text, speed_factor=1.0, timeout=25):
     return b""
 
 
+_MEDIA_DIRECTIVE_RE = re.compile(r"\[\[\s*audio_as_(?:voice|file)\s*\]\]", re.I)
+_MEDIA_LINE_RE = re.compile(r"^\s*MEDIA:([^\r\n]+)$", re.M)
+_VOICE_PLACEHOLDER = "（语音消息）"
+_ALLOWED_AUDIO_EXTS = {".wav", ".ogg", ".mp3", ".m4a", ".aac", ".flac"}
+
+
+def _load_audio_as_wav_bytes(path_str, home):
+    """Read a local Hermes cache audio file and convert to PCM WAV bytes if needed."""
+    try:
+        raw_p = Path(path_str.strip()).expanduser()
+        if raw_p.is_symlink() or not raw_p.is_file():
+            return b""
+        resolved = raw_p.resolve()
+        home_root = Path(home).expanduser().resolve()
+        try:
+            resolved.relative_to(home_root)
+        except ValueError:
+            return b""
+        if resolved.suffix.lower() not in _ALLOWED_AUDIO_EXTS:
+            return b""
+        size = resolved.stat().st_size
+        if size <= 0 or size > 15 * 1024 * 1024:
+            return b""
+        if resolved.suffix.lower() == ".wav":
+            return resolved.read_bytes()
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+            tmp_wav = Path(tf.name)
+        try:
+            res = subprocess.run(
+                ["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16", str(resolved), str(tmp_wav)],
+                check=False,
+                timeout=10,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if res.returncode == 0 and tmp_wav.is_file() and tmp_wav.stat().st_size > 44:
+                return tmp_wav.read_bytes()
+        finally:
+            try:
+                tmp_wav.unlink(missing_ok=True)
+            except OSError:
+                pass
+    except Exception:
+        pass
+    return b""
+
+
+def _extract_desktop_media_and_clean(raw_text, home):
+    """Extract MEDIA:<audio_path> clips as base64 WAV and strip raw Hermes media markup."""
+    text = str(raw_text or "")
+    audio_b64_list = []
+    seen = set()
+    for m in _MEDIA_LINE_RE.finditer(text):
+        p = m.group(1).strip()
+        if not p or p in seen:
+            continue
+        seen.add(p)
+        wav = _load_audio_as_wav_bytes(p, home)
+        if wav:
+            audio_b64_list.append(base64.b64encode(wav).decode("ascii"))
+    cleaned = _MEDIA_LINE_RE.sub("", text)
+    cleaned = _MEDIA_DIRECTIVE_RE.sub("", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, audio_b64_list
+
+
 def handle_tts_speak(home, plugin, req):
-    text = str(req.get("text") or "").strip()
+    raw_text = str(req.get("text") or "").strip()
+    text = _MEDIA_LINE_RE.sub("", raw_text)
+    text = _MEDIA_DIRECTIVE_RE.sub("", text).strip()
     seq = str(req.get("seq") or "")
+    if not text or text == _VOICE_PLACEHOLDER:
+        return {"type": "tts_audio", "seq": seq, "text": "", "audio_b64": ""}
     speed = 1.0
     if hasattr(plugin, "agent_profile"):
         try:
@@ -989,13 +1060,17 @@ def handle_chat_request(home, req, now=None, runner=None):
         scope_label = str(req.get("scope") or "个人").strip()
         session_name = f"peliane-desktop-{day_str}"
         messages.append({"role": "user", "text": text, "at": int(now)})
+        media_audio_b64 = []
         try:
             raw_reply = (
                 runner(text, session_name, scope_label)
                 if runner is not None
                 else _invoke_hermes_desktop_turn(text, session_name, scope_label, hermes_home=home)
             )
-            bubbles = apply_qq_presentation_rules(home, raw_reply, context_hint=text)
+            cleaned_reply, media_audio_b64 = _extract_desktop_media_and_clean(raw_reply, home)
+            bubbles = apply_qq_presentation_rules(home, cleaned_reply, context_hint=text) if cleaned_reply else []
+            if not bubbles and media_audio_b64:
+                bubbles = [_VOICE_PLACEHOLDER]
         except Exception:
             bubbles = ["刚刚连接本地会话没响应过来，稍后再发一次试试。"]
         for b in bubbles:
@@ -1008,6 +1083,7 @@ def handle_chat_request(home, req, now=None, runner=None):
             "type": "chat_reply",
             "day": day_str,
             "bubbles": bubbles,
+            "media_audio_b64": media_audio_b64,
             "messages": messages[-60:],
             "pacing_mult": pacing_mult,
             "structured": structured,
