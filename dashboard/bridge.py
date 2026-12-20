@@ -4,16 +4,19 @@ import base64
 import hashlib
 from datetime import datetime, timedelta, timezone
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
+import wave
 
 SHANGHAI_TZ = timezone(timedelta(hours=8))
 _BRIDGE_DIR = Path(__file__).resolve().parent
@@ -769,10 +772,79 @@ def _load_audio_as_wav_bytes(path_str, home):
     return b""
 
 
+def _wav_duration_sec(wav_bytes):
+    """Return rounded integer duration in seconds (>=1) from PCM or EXTENSIBLE WAV bytes."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+            rate = wf.getframerate() or 1
+            frames = wf.getnframes()
+            return max(1, int(round(frames / float(rate))))
+    except Exception:
+        pass
+    try:
+        if len(wav_bytes) >= 44 and wav_bytes[:4] == b"RIFF" and wav_bytes[8:12] == b"WAVE":
+            pos = 12
+            byte_rate = 0
+            data_size = 0
+            while pos + 8 <= len(wav_bytes):
+                cid = wav_bytes[pos:pos + 4]
+                csz = struct.unpack_from("<I", wav_bytes, pos + 4)[0]
+                if cid == b"fmt " and csz >= 12 and pos + 8 + 12 <= len(wav_bytes):
+                    byte_rate = struct.unpack_from("<I", wav_bytes, pos + 16)[0]
+                elif cid == b"data":
+                    data_size = csz
+                    break
+                pos += 8 + csz + (csz & 1)
+            if byte_rate > 0 and data_size > 0:
+                return max(1, int(round(data_size / float(byte_rate))))
+    except Exception:
+        pass
+    return 1
+
+
+def _snapshot_audio_cache(home):
+    folder = Path(home).expanduser() / "cache/audio"
+    if not folder.is_dir():
+        return set()
+    try:
+        return {p.name for p in folder.iterdir() if p.is_file() and not p.is_symlink()}
+    except OSError:
+        return set()
+
+
+def _collect_new_cached_audio(home, before_names, since_ts):
+    """Fallback capture when Hermes local channel strips MEDIA: before returning text."""
+    folder = Path(home).expanduser() / "cache/audio"
+    if not folder.is_dir():
+        return []
+    found = []
+    try:
+        candidates = []
+        for p in folder.iterdir():
+            if p.is_symlink() or not p.is_file():
+                continue
+            if p.suffix.lower() not in _ALLOWED_AUDIO_EXTS:
+                continue
+            st = p.stat()
+            if p.name not in before_names and st.st_mtime >= since_ts - 1.5:
+                candidates.append((st.st_mtime, p))
+        for _, p in sorted(candidates, key=lambda x: x[0])[:3]:
+            wav = _load_audio_as_wav_bytes(str(p), home)
+            if wav:
+                found.append({
+                    "name": p.name,
+                    "audio_b64": base64.b64encode(wav).decode("ascii"),
+                    "duration_s": _wav_duration_sec(wav),
+                })
+    except OSError:
+        pass
+    return found
+
+
 def _extract_desktop_media_and_clean(raw_text, home):
-    """Extract MEDIA:<audio_path> clips as base64 WAV and strip raw Hermes media markup."""
+    """Extract MEDIA:<audio_path> clips as base64 WAV items and strip raw Hermes media markup."""
     text = str(raw_text or "")
-    audio_b64_list = []
+    media_items = []
     seen = set()
     for m in _MEDIA_LINE_RE.finditer(text):
         p = m.group(1).strip()
@@ -781,11 +853,32 @@ def _extract_desktop_media_and_clean(raw_text, home):
         seen.add(p)
         wav = _load_audio_as_wav_bytes(p, home)
         if wav:
-            audio_b64_list.append(base64.b64encode(wav).decode("ascii"))
+            media_items.append({
+                "name": Path(p).name,
+                "audio_b64": base64.b64encode(wav).decode("ascii"),
+                "duration_s": _wav_duration_sec(wav),
+            })
     cleaned = _MEDIA_LINE_RE.sub("", text)
     cleaned = _MEDIA_DIRECTIVE_RE.sub("", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
-    return cleaned, audio_b64_list
+    return cleaned, media_items
+
+
+def handle_chat_audio_load(home, req):
+    """On-demand load & WAV-transcode a cached desktop voice clip inside ~/.hermes/cache/audio/."""
+    name = str(req.get("name") or "").strip()
+    if not name or "/" in name or "\\" in name or ".." in name:
+        return {"type": "chat_audio_data", "name": "", "audio_b64": "", "error": "invalid_name"}
+    path = Path(home).expanduser() / "cache/audio" / name
+    wav = _load_audio_as_wav_bytes(str(path), home)
+    if not wav:
+        return {"type": "chat_audio_data", "name": name, "audio_b64": "", "error": "not_found"}
+    return {
+        "type": "chat_audio_data",
+        "name": name,
+        "audio_b64": base64.b64encode(wav).decode("ascii"),
+        "duration_s": _wav_duration_sec(wav),
+    }
 
 
 def handle_tts_speak(home, plugin, req):
@@ -1060,21 +1153,38 @@ def handle_chat_request(home, req, now=None, runner=None):
         scope_label = str(req.get("scope") or "个人").strip()
         session_name = f"peliane-desktop-{day_str}"
         messages.append({"role": "user", "text": text, "at": int(now)})
-        media_audio_b64 = []
+        media_items = []
+        before_audio = _snapshot_audio_cache(home) if runner is None else set()
+        turn_start = time.time()
         try:
             raw_reply = (
                 runner(text, session_name, scope_label)
                 if runner is not None
                 else _invoke_hermes_desktop_turn(text, session_name, scope_label, hermes_home=home)
             )
-            cleaned_reply, media_audio_b64 = _extract_desktop_media_and_clean(raw_reply, home)
+            cleaned_reply, media_items = _extract_desktop_media_and_clean(raw_reply, home)
+            if runner is None and not media_items:
+                media_items = _collect_new_cached_audio(home, before_audio, turn_start)
             bubbles = apply_qq_presentation_rules(home, cleaned_reply, context_hint=text) if cleaned_reply else []
-            if not bubbles and media_audio_b64:
+            if not bubbles and media_items:
                 bubbles = [_VOICE_PLACEHOLDER]
         except Exception:
             bubbles = ["刚刚连接本地会话没响应过来，稍后再发一次试试。"]
-        for b in bubbles:
-            messages.append({"role": "assistant", "text": b, "at": int(time.time())})
+        ts_now = int(time.time())
+        for idx, b in enumerate(bubbles):
+            entry = {"role": "assistant", "text": b, "at": ts_now}
+            if idx == len(bubbles) - 1 and media_items:
+                entry["audio_file"] = media_items[0]["name"]
+                entry["audio_sec"] = media_items[0]["duration_s"]
+            messages.append(entry)
+        for extra in media_items[1:]:
+            messages.append({
+                "role": "assistant",
+                "text": _VOICE_PLACEHOLDER,
+                "at": ts_now,
+                "audio_file": extra["name"],
+                "audio_sec": extra["duration_s"],
+            })
         save_desktop_chat_history(home, day_str, messages)
         mod = _load_delivery_module(home)
         pacing_mult = mod.pacing_multiplier(home) if mod and hasattr(mod, "pacing_multiplier") else 1.0
@@ -1083,7 +1193,8 @@ def handle_chat_request(home, req, now=None, runner=None):
             "type": "chat_reply",
             "day": day_str,
             "bubbles": bubbles,
-            "media_audio_b64": media_audio_b64,
+            "media_audio_b64": [it["audio_b64"] for it in media_items],
+            "media_audio_files": [{"name": it["name"], "duration_s": it["duration_s"]} for it in media_items],
             "messages": messages[-60:],
             "pacing_mult": pacing_mult,
             "structured": structured,
@@ -1137,6 +1248,8 @@ def serve_daemon(home, plugin):
                 }
             elif rtype in ("chat_send", "chat_history"):
                 resp = handle_chat_request(home, req)
+            elif rtype == "chat_audio_load":
+                resp = handle_chat_audio_load(home, req)
             elif rtype == "user_profile_save":
                 payload = json.loads(req.get("profile_json") or "{}")
                 saved = plugin.profile_card.save(home, payload, updated_by="user")

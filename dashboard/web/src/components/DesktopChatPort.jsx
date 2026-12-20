@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MessageSquare, ChevronDown, ChevronUp, Send, Loader2 } from 'lucide-react';
+import { MessageSquare, ChevronDown, ChevronUp, Send, Loader2, Volume2, Square } from 'lucide-react';
 import { Badge } from './ui';
 
 /**
@@ -18,6 +18,8 @@ export default function DesktopChatPort({
   typing,
   day,
   onSendChat,
+  playingAudio = '',
+  onPlayAudio,
 }) {
   const [draft, setDraft] = useState('');
   const listRef = useRef(null);
@@ -110,7 +112,28 @@ export default function DesktopChatPort({
                           : 'bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200/70 dark:border-zinc-800 rounded-bl-sm'
                       }`}
                     >
-                      {m.text}
+                      {m.text && m.text !== '（语音消息）' && <div>{m.text}</div>}
+                      {m.audio_file && (
+                        <button
+                          type="button"
+                          onClick={() => onPlayAudio?.(m.audio_file)}
+                          className={`${
+                            m.text && m.text !== '（语音消息）' ? 'mt-1.5 ' : ''
+                          }inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                            playingAudio === m.audio_file
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                          }`}
+                        >
+                          {playingAudio === m.audio_file ? (
+                            <Square className="w-3 h-3 fill-current animate-pulse" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{playingAudio === m.audio_file ? '正在播放…' : '语音消息'}</span>
+                          {m.audio_sec ? <span className="opacity-80">{m.audio_sec}&quot;</span> : null}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))

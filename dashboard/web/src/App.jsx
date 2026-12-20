@@ -14,6 +14,7 @@ import {
   Download,
 } from 'lucide-react';
 import { decodeBase64Json, postBridge } from './bridge';
+import { lipSyncPlayer } from './audio/lipSyncPlayer';
 import { scheduleBubbleReveal } from './utils/typingPacing';
 import { Badge, Button, ConfirmModal, DossierModal } from './components/ui';
 import DesktopChatPort from './components/DesktopChatPort';
@@ -67,6 +68,10 @@ export default function App() {
   const [vrmData, setVrmData] = useState(null);
   const [vrmaData, setVrmaData] = useState(null);
   const [vrmLoading, setVrmLoading] = useState(false);
+  const [playingAudio, setPlayingAudio] = useState('');
+  const audioCacheRef = useRef(new Map());
+  const playingAudioRef = useRef('');
+  playingAudioRef.current = playingAudio;
   const [theme, setTheme] = useState(() =>
     window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   );
@@ -85,6 +90,25 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  const playChatAudio = useCallback((fileName) => {
+    if (!fileName) return;
+    if (playingAudioRef.current === fileName) {
+      lipSyncPlayer.stop();
+      setPlayingAudio('');
+      return;
+    }
+    const cached = audioCacheRef.current.get(fileName);
+    if (cached) {
+      setPlayingAudio(fileName);
+      lipSyncPlayer.playBase64Wav(cached, () => {
+        setPlayingAudio((cur) => (cur === fileName ? '' : cur));
+      });
+      return;
+    }
+    setPlayingAudio(fileName);
+    postBridge({ type: 'chat_audio_load', name: fileName });
+  }, []);
 
   const showToast = useCallback((msg) => {
     if (!msg) return;
@@ -219,6 +243,19 @@ export default function App() {
           }
           return true;
         }
+        if (parsed.type === 'chat_audio_data') {
+          if (parsed.name && parsed.audio_b64) {
+            audioCacheRef.current.set(parsed.name, parsed.audio_b64);
+            setPlayingAudio(parsed.name);
+            lipSyncPlayer.playBase64Wav(parsed.audio_b64, () => {
+              setPlayingAudio((cur) => (cur === parsed.name ? '' : cur));
+            });
+          } else {
+            setPlayingAudio('');
+            showToast('未能加载该条语音缓存。');
+          }
+          return true;
+        }
         if (parsed.type === 'chat_reply' || parsed.type === 'chat_history') {
           setChatSending(false);
           cancelRevealRef.current?.();
@@ -232,6 +269,19 @@ export default function App() {
               onUpdate: setChatMessages,
               onTypingChange: setChatTyping,
             });
+            const mediaAudios = Array.isArray(parsed.media_audio_b64) ? parsed.media_audio_b64 : [];
+            const mediaFiles = Array.isArray(parsed.media_audio_files) ? parsed.media_audio_files : [];
+            mediaAudios.forEach((b64Clip, i) => {
+              const fname = mediaFiles[i]?.name;
+              if (fname && b64Clip) audioCacheRef.current.set(fname, b64Clip);
+            });
+            if (mediaAudios[0]) {
+              const firstName = mediaFiles[0]?.name || '__live__';
+              setPlayingAudio(firstName);
+              lipSyncPlayer.playBase64Wav(mediaAudios[0], () => {
+                setPlayingAudio((cur) => (cur === firstName ? '' : cur));
+              });
+            }
           } else if (Array.isArray(parsed.messages)) {
             setChatTyping(false);
             setChatMessages(parsed.messages);
@@ -393,6 +443,8 @@ export default function App() {
           typing={chatTyping}
           day={chatDay}
           onSendChat={sendChat}
+          playingAudio={playingAudio}
+          onPlayAudio={playChatAudio}
         />
       </aside>
 

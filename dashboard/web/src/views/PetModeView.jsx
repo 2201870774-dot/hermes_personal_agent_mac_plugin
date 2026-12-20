@@ -193,6 +193,12 @@ export default function PetModeView() {
           }
           return true;
         }
+        if (parsed.type === 'chat_audio_data') {
+          if (parsed.audio_b64) {
+            lipSyncPlayer.playBase64Wav(parsed.audio_b64);
+          }
+          return true;
+        }
         if (parsed.type === 'tts_audio') {
           if (String(parsed.seq) !== String(ttsSeqRef.current)) {
             ttsPlayingRef.current = false;
@@ -505,15 +511,27 @@ export default function PetModeView() {
             ) : (
               recentBubbles.map((m, idx) => (
                 <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className={`max-w-[88%] px-2.5 py-1 rounded-xl whitespace-pre-wrap break-words ${
-                      m.role === 'user'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-zinc-800/95 text-zinc-100 border border-white/10'
-                    }`}
-                  >
-                    {m.text}
-                  </div>
+                    <div
+                      className={`max-w-[88%] px-2.5 py-1 rounded-xl whitespace-pre-wrap break-words ${
+                        m.role === 'user'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-zinc-800/95 text-zinc-100 border border-white/10'
+                      }`}
+                    >
+                      {m.text && m.text !== '（语音消息）' && <div>{m.text}</div>}
+                      {m.audio_file && (
+                        <button
+                          type="button"
+                          onClick={() => postBridge({ type: 'chat_audio_load', name: m.audio_file })}
+                          className={`${
+                            m.text && m.text !== '（语音消息）' ? 'mt-1 ' : ''
+                          }inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] cursor-pointer`}
+                        >
+                          <Volume2 className="w-3 h-3" />
+                          <span>语音消息{m.audio_sec ? ` ${m.audio_sec}"` : ''}</span>
+                        </button>
+                      )}
+                    </div>
                 </div>
               ))
             )}
